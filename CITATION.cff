@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this formalization or paper, please cite it as below."
+title: "Paul D. Hanna's p-Adic Divisor-Exponential Conjectures and Theta Dissections for OEIS A161800-A161804"
+type: software
+version: "1.0.0"
+date-released: "2026-12-13"
+license: "Apache-2.0"
+repository-code: "https://github.com/lflowers01/oeis-a161800"
+authors:
+  - family-names: "Flowers"
+    given-names: "Lucas Daniel"
+    affiliation: "Purdue University"
+    email: "flower58@purdue.edu"
+keywords:
+  - "Jacobi theta functions"
+  - "q-series dissections"
+  - "formal power series"
+  - "OEIS A161800"
+  - "OEIS A161803"
+  - "OEIS A161804"
+  - "Lean 4"
+  - "Mathlib"
+preferred-citation:
+  type: article
+  title: "Paul D. Hanna's p-Adic Divisor-Exponential Conjectures and Theta Dissections for OEIS A161800-A161804"
+  authors:
+    - family-names: "Flowers"
+      given-names: "Lucas Daniel"
+  year: 2026
+  url: "https://github.com/lflowers01/oeis-a161800"
+  notes: "Co-released in paper/oeis-a161800.pdf inside this repository snapshot (staged locally for public GitHub release at https://github.com/lflowers01/oeis-a161800 at the submitted commit SHA prior to Palomar intake)."

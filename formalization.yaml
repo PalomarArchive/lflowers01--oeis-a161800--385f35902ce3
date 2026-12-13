@@ -1,0 +1,777 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/99c678e569c7c4c0772db297c5ddd5e4c9b6322e/schema/v0.4.schema.json
+version: "v0.4"
+
+project:
+  name: "Paul D. Hanna's p-Adic Divisor-Exponential Conjectures and Theta Dissections for OEIS A161800-A161804"
+  description: >-
+    In July 2009, Paul D. Hanna introduced a cluster of formal exponential generating series
+    weighted by p-adic valuations and signed divisor sums in OEIS A161800, OEIS A161803, and
+    OEIS A161804. For A(q) = exp(∑_{n ≥ 1} A002129(n) · 2 · A006519(n) q^n / n) = ∑_{n ≥ 0} a(n) q^n
+    (OEIS A161800, where 2 · A006519(n) = 2^(v₂(n)+1) is the scaled logarithmic derivative of
+    the OEIS A000123 binary-partition generating function P(q)/(1 − q) with
+    P(q) = ∏_{k ≥ 0} (1 − q^(2^k))⁻¹, and nonzero quadrasections Q₀ in OEIS A161801 and Q₁ in
+    OEIS A161802 satisfy A(q) = Q₀(q⁴) + q Q₁(q⁴)), Hanna recorded two conjectures (with no
+    earlier proof identified in our stated search): modulo-4 vanishing a(4n + 2) = a(4n + 3) = 0
+    and the elliptic theta ratio Q₁(X) / Q₀(X) = Θ₂(X) / θ₃(X) (OEIS A127392), where
+    Θ₂(X) = X^(−1/4) θ₂(X) = ∑_{m ∈ ℤ} X^(m(m+1)) in conventional nome X; in OEIS A161804
+    (exp(∑_{n ≥ 1} A002129(n) · 3 · A038500(n) q^n / n), trisections T₀, T₁, T₂ in OEIS
+    A161805-A161807), Hanna recorded three empirical eta-quotient conjectures (likewise with no
+    earlier proof identified in our stated search) for T₁(−q)/T₀(−q), T₂(−q)/T₀(−q), and
+    T₂(q)/T₁(q) via OEIS A132977, A132978, and A092848. This Lean 4 (v4.36.0, Mathlib v4.36.0)
+    formalization proves 14 comparator-selected declarations: existence, single-valuedness, and
+    integrality of A(q) in ℤ⟦q⟧, both OEIS A161800 conjectures, the 4-section factorization
+    A(q) = F(q⁴) θ₃(q) with Q₀ = F · θ₃ and Q₁ = F · Θ₂, and closed HasProd Euler products for
+    A(q) and F(X); for any c : ℕ → ℚ, equivalence of modulo-4 vanishing and
+    Q_{1,c} · θ₃ = Q_{0,c} · Θ₂ with c(0) = 2 and c(1) = 4 (c(a) arbitrary for a ≥ 2) and the
+    specialized Dold-congruence integrality criterion
+    2^a ∣ ((3 − 2^(a+1)) c(a) − (3 − 2^a) c(a − 1)) (a ≥ 1) for c : ℕ → ℤ; residue-2 vanishing
+    a₁₆₁₈₀₃(4n + 2) = 0, a₁₆₁₈₀₃(3) = −2, and R₀, R₁, R₃ polynomial syzygies for OEIS A161803;
+    the explicit dissection A₁₆₁₈₀₄(q) = M₃(q³) ψ(q)³ (with HasProd Euler product for M₃) and all
+    three trisection conjectures for OEIS A161804; universal prime-p (H_p[f](q) = M_{p,f}(q^p) f(q)^p)
+    and 2-adic (H₂[f](q) = G_f(q⁴) f(q)³ f(−q)) dissections in ℤ⟦q⟧ for every unit f(0) = 1; and
+    28 initial prefix values. Classical Jacobi, Rothe, Euler, Glaisher, Fine, Ramanujan/Berndt,
+    big-Witt (Hesselholt), and Dold-congruence (Byszewski-Graff-Ward) precedents and external
+    theta and Lambert-series formalizations are credited with no priority claimed.
+  authors:
+    - "Lucas Daniel Flowers"
+  responsible_maintainers:
+    - "Lucas Daniel Flowers"
+  license: "Apache-2.0"
+
+classification:
+  arxiv:
+    - "math.NT"
+    - "math.CO"
+  msc2020:
+    - "11F27"
+    - "05A30"
+    - "11A25"
+    - "11P84"
+    - "13F25"
+    - "68V20"
+
+sources:
+  - title: "Sequence A161800 in The On-Line Encyclopedia of Integer Sequences"
+    authors:
+      - "Paul D. Hanna"
+    contributors:
+      - name: "N. J. A. Sloane"
+        role: "author and editor of cross-referenced OEIS A127392, A002129, and A000123, and co-author of OEIS A006519"
+      - name: "Simon Plouffe"
+        role: "co-author of cross-referenced OEIS A006519"
+      - name: "Michael Somos"
+        role: "author of cross-referenced eta-quotient OEIS A079006 (where A127392 = 2 * A079006)"
+    id: "https://github.com/oeis/oeisdata/blob/a127d46de33c653c365bc87c6eea87620fd4dba7/seq/A161/A161800.seq"
+    type: "web discussion"
+    location: "Defining generating function, modulo-4 vanishing conjecture, and quadrasection theta-ratio conjecture in seq/A161/A161800.seq (blob ebaed65ecb0b33f4406141d802884852dbb821fb in oeis/oeisdata@a127d46de33c653c365bc87c6eea87620fd4dba7; live entry https://oeis.org/A161800 authored 2009-07-19, retrieved 2026-12-13 at revision = 2, 2012-03-30T18:37:17-04:00)"
+    relationship: "formalizes"
+    author_endorsement: "not-contacted"
+    note: >-
+      Original problem source of A(q) = exp(∑_{n ≥ 1} A002129(n) · 2 · A006519(n) q^n / n) and
+      both conjectures marked '[The above statements are conjectures needing proof.]' (recorded
+      by Hanna with no earlier proof identified in the stated search), together with companion
+      quadrasections OEIS A161801 (Q₀, seq/A161/A161801.seq, blob
+      95cb06167d71687cd8f72f595f6b9fda793bc604, revision = 4) and OEIS A161802 (Q₁,
+      seq/A161/A161802.seq, blob e0b0678a8969dc99dad2dee5d72f5f8b4ec39ac3, revision = 4),
+      target theta ratio OEIS A127392 (seq/A127/A127392.seq, blob
+      06287ef816295d3df04146762bb86e6a6f0d24e9, revision = 17), and input sequences OEIS
+      A002129 (seq/A002/A002129.seq, blob ac47663678335df51585bd01fc1c6214a02497bd), OEIS
+      A006519 (seq/A006/A006519.seq, blob fa37184d25ff5a21542f8a3ebfe84de54caff54c), and N. J. A.
+      Sloane's OEIS A000123 (seq/A000/A000123.seq, blob
+      42c990af14f3877e9732834df4c1a175728238a1, binary partitions with g.f. P(q)/(1 − q) where
+      P(q) = ∏_{k ≥ 0} (1 − q^(2^k))⁻¹ has scaled logarithmic-derivative coefficients
+      2^(v₂(n)+1) − 1 and (1 − q)⁻¹ supplies the missing 1 to give 2 · A006519(n)) in
+      oeis/oeisdata@a127d46de33c653c365bc87c6eea87620fd4dba7. Short numerical integer-prefix
+      fixtures in verify/check_a161800.py carry a local source and CC BY-SA 4.0 license notice
+      crediting The OEIS Foundation Inc. (https://oeis.org/wiki/The_OEIS_End-User_License_Agreement)
+      and this pinned snapshot without redistributing OEIS prose; the explicit factorization
+      A(q) = F(q⁴) θ₃(q) and HasProd Euler products for A and F are results of this work.
+  - title: "Sequence A161803 in The On-Line Encyclopedia of Integer Sequences"
+    authors:
+      - "Paul D. Hanna"
+    contributors:
+      - name: "N. J. A. Sloane"
+        role: "author of cross-referenced OEIS A000123 and co-author of cross-referenced OEIS A006519"
+      - name: "Simon Plouffe"
+        role: "co-author of cross-referenced OEIS A006519"
+    id: "https://github.com/oeis/oeisdata/blob/a127d46de33c653c365bc87c6eea87620fd4dba7/seq/A161/A161803.seq"
+    type: "web discussion"
+    location: "Defining generating function and empirical data line in seq/A161/A161803.seq (blob bb78251ef24ee5822d31dd36473306fd39aa7948 in oeis/oeisdata@a127d46de33c653c365bc87c6eea87620fd4dba7; live entry https://oeis.org/A161803 authored 2009-07-19, retrieved 2026-12-13 at revision = 2, 2012-03-30T18:37:17-04:00)"
+    relationship: "formalizes"
+    author_endorsement: "not-contacted"
+    note: >-
+      Original problem source supplying Paul D. Hanna's defining sister 2-adic exponential series
+      exp(∑_{n ≥ 1} A162552(n) · 2 · A006519(n) x^n / n) and empirical DATA prefix, referencing
+      Hanna's OEIS A162552 (seq/A162/A162552.seq, blob
+      dbcebbc1335e1a72342586000ac98f180f1e3c80, revision = 8, where
+      A162552(n) = [x^n](x S_sq'(x)/S_sq(x)) so log S_sq(x) = ∑_{n ≥ 1} A162552(n) x^n / n for
+      S_sq(x) = ∑_{m ≥ 0} x^(m²)), together with N. J. A. Sloane's OEIS A000123 and Sloane and
+      Simon Plouffe's OEIS A006519. The residue-2 vanishing law a₁₆₁₈₀₃(4n + 2) = 0, residue-3
+      witness a₁₆₁₈₀₃(3) = −2, and exact polynomial syzygies among the nonzero quadrasections
+      R₀, R₁, and R₃ proved in hanna_a161803_quadrasections are results of this work.
+  - title: "Sequence A161804 in The On-Line Encyclopedia of Integer Sequences"
+    authors:
+      - "Paul D. Hanna"
+    contributors:
+      - name: "Michael Somos"
+        role: "author of cross-referenced eta-quotient sequences (OEIS A132977, A132978, A092848)"
+      - name: "N. J. A. Sloane"
+        role: "author of cross-referenced sequences (OEIS A038500, A002129)"
+    id: "https://github.com/oeis/oeisdata/blob/a127d46de33c653c365bc87c6eea87620fd4dba7/seq/A161/A161804.seq"
+    type: "web discussion"
+    location: "Defining generating function and three trisection eta-quotient conjectures ('then it appears that:') in seq/A161/A161804.seq (blob a5e2b8cbad9c6b0d44a52af3f84f13e1a1bc5ae3 in oeis/oeisdata@a127d46de33c653c365bc87c6eea87620fd4dba7; live entry https://oeis.org/A161804 authored 2009-07-20, retrieved 2026-12-13 at revision = 6, 2020-02-11T02:05:20-05:00)"
+    relationship: "formalizes"
+    author_endorsement: "not-contacted"
+    note: >-
+      Original problem source supplying Paul D. Hanna's defining 3-adic exponential series
+      exp(∑_{n ≥ 1} A002129(n) · 3 · A038500(n) q^n / n) and three trisection eta-quotient
+      conjectures ('then it appears that:', recorded by Hanna with no earlier proof identified in
+      the stated search), with companion trisections OEIS A161805 (T₀, seq/A161/A161805.seq,
+      blob 72ed0d034dcf90165118d817b5ab64cd9eeedc43), OEIS A161806 (T₁, seq/A161/A161806.seq,
+      blob 2224dbe34157633144cef8f7bdadae42293b818c), and OEIS A161807 (T₂,
+      seq/A161/A161807.seq, blob a47479d9e1b45f2ecfcb7c57d206363026f22521), target eta-quotients
+      OEIS A132977 (seq/A132/A132977.seq), OEIS A132978 (seq/A132/A132978.seq), and OEIS A092848
+      (seq/A092/A092848.seq), and input/companion entries OEIS A038500 (seq/A038/A038500.seq,
+      blob 7b695ba8429dd12f1c2ccbeed1790097f8b1fa1f), OEIS A161809 (seq/A161/A161809.seq, blob
+      97d6190817774cc78a4ed87a5469b4c261d32d79, authored 2009-07-20), and 3-adic square
+      companion OEIS A161808 (seq/A161/A161808.seq, blob
+      67b694723508c68b680075a959202b6a302c46cf, authored 2009-07-21, revision = 11) in
+      oeis/oeisdata@a127d46de33c653c365bc87c6eea87620fd4dba7. Hanna's three trisection
+      conjectures are proved in hanna_a161804_trisection_conjectures, while the explicit
+      3-dissection A₁₆₁₈₀₄(q) = M₃(q³) ψ(q)³ and HasProd Euler product for M₃(X) in
+      hanna_a161804_exists_unique_and_dissection are results of this work.
+  - title: "Paul D. Hanna's p-Adic Divisor-Exponential Conjectures and Theta Dissections for OEIS A161800-A161804"
+    authors:
+      - "Lucas Daniel Flowers"
+    id: "paper/oeis-a161800.pdf"
+    type: "paper"
+    location: "paper/oeis-a161800.pdf (LaTeX source paper/oeis-a161800.tex; Unicode Markdown twin paper/oeis-a161800.md): companion mathematical exposition, Figure 1, and Tables 1-3"
+    relationship: "other"
+    author_endorsement: "participated"
+    note: >-
+      Co-released companion account inside this repository snapshot (13 December 2026; not a
+      prior external publication, while the pinned OEIS entries above are preserved as the
+      original problem sources), staged for public GitHub release at
+      https://github.com/lflowers01/oeis-a161800 at the submitted commit SHA prior to Palomar
+      intake. Documents the 14 comparator-selected declarations (4 proved in
+      A161800/ExpEuler.lean, 9 in A161800/Quadrasection.lean, and hanna_cluster_initial_values
+      in Solution.lean via A161800/Audit.lean), unselected supporting modules, Table 1 (70
+      displayed values vs. 28 selected prefix values), and standalone computational checks
+      including the degree-400 verification of the informal iterated ψ-tower identity.
+  - title: "Fundamenta Nova Theoriae Functionum Ellipticarum"
+    authors:
+      - "Carl Gustav Jacob Jacobi"
+    id: "https://doi.org/10.1017/CBO9781139344081"
+    type: "book"
+    location: "Fratres Borntraeger, Regiomonti, 1829, Secs. 64-66, pp. 180-188: Sec. 64 (pp. 180-183), Sec. 65 (pp. 183-185, p. 184), and Sec. 66 (pp. 185-188) (Cambridge Library Collection reprint, 2012; Gesammelte Werke Vol. 1, pp. 49-239, https://doi.org/10.1017/CBO9781139567954.005)"
+    relationship: "adapts"
+    author_endorsement: "n/a"
+    note: >-
+      Classical source of Jacobi's triple product and infinite-product and q-series
+      representations of θ₂(q), θ₃(q), and √k = θ₂(q)/θ₃(q), adapted in PowerSeries ℤ inside
+      unselected A161800/Theta3.lean with no mathematical or formalization priority claimed.
+  - title: "Systematisches Lehrbuch der Arithmetik"
+    authors:
+      - "Heinrich August Rothe"
+    id: "Rothe 1811, Zweyter Theil, J. A. Barth, Leipzig"
+    type: "book"
+    location: "Zweyter Theil, Vorrede, pp. xxix-xxx (1811)"
+    relationship: "adapts"
+    author_endorsement: "n/a"
+    note: >-
+      Classical finite q-binomial polynomial identity adapted via unified (p, s) bilateral
+      polynomial specialization in unselected A161800/Theta3.lean to derive the qPochhammerInf
+      representations of 2ψ(X), θ₃(X), and A₀(X) in PowerSeries ℤ without Laurent series.
+  - title: "Introductio in Analysin Infinitorum"
+    authors:
+      - "Leonhard Euler"
+    id: "Euler 1748, Tomus Primus, Marcus-Michael Bousquet, Lausanne"
+    type: "book"
+    location: "Caput XVI, De Partitione Numerorum, pp. 253-275 (1748; Opera Omnia Ser. 1, Vol. 8; divisor-sum logarithmic derivatives in E175, Hist. Acad. Berlin 5 (1751), 285-295, Opera Omnia Ser. 1, Vol. 2)"
+    relationship: "adapts"
+    author_endorsement: "n/a"
+    note: >-
+      Classical infinite-product generating functions and divisor-sum logarithmic derivatives
+      adapted over PowerSeries ℤ and PowerSeries ℚ in A161800/ExpEuler.lean and
+      A161800/Theta3.lean.
+  - title: "On the representations of a number as the sum of two, four, six, eight, ten, and twelve squares"
+    authors:
+      - "James Whitbread Lee Glaisher"
+    id: "Glaisher 1907, Quarterly Journal of Pure and Applied Mathematics 38 (1907), 1-62"
+    type: "paper"
+    location: "Quarterly Journal of Pure and Applied Mathematics 38 (1907), 1-62, pp. 4 and 8 (companion paper Proc. London Math. Soc. s2-5 (1907), 479-490, https://doi.org/10.1112/plms/s2-5.1.479)"
+    relationship: "background"
+    author_endorsement: "n/a"
+    note: >-
+      Classical source defining ζ₁(n) = ∑_{d ∣ n} (−1)^(d−1) d (OEIS A002129) and its
+      multiplicative evaluation ζ₁(2^a m) = (3 − 2^(a+1)) σ₁(m) for odd m.
+  - title: "Basic Hypergeometric Series and Applications"
+    authors:
+      - "Nathan J. Fine"
+    id: "https://doi.org/10.1090/surv/027"
+    type: "book"
+    location: "Mathematical Surveys and Monographs, Vol. 27, American Mathematical Society, Providence, RI, 1988, Section 34, Equation (34.3), p. 84 (ISBN 0-8218-1524-5)"
+    relationship: "background"
+    author_endorsement: "n/a"
+    note: >-
+      Classical infinite-product and eta-quotient expansion for q^(−1/4) θ₂(q)/θ₃(q) (OEIS
+      A127392 = 2 * A079006) appearing on the right-hand side of Hanna's OEIS A161800
+      quadrasection ratio conjecture.
+  - title: "Ramanujan's Notebooks, Part III"
+    authors:
+      - "Bruce C. Berndt"
+    contributors:
+      - name: "Srinivasa Ramanujan"
+        role: "author of the original mathematical notebooks"
+    id: "https://doi.org/10.1007/978-1-4612-0965-2"
+    type: "book"
+    location: "Springer-Verlag, New York, 1991, Chapter 16, Entries 22 (pp. 36-37), 25 (p. 40), and 31 (pp. 48-51), and Chapter 20, Entry 1 (pp. 345-350) (ISBN 0-387-97503-9)"
+    relationship: "adapts"
+    author_endorsement: "not-contacted"
+    note: >-
+      Classical account of Ramanujan's triangular series ψ(q), its 3-dissection
+      ψ(q) = A₀(q³) + q ψ(q⁹), and Ramanujan's cubic ψ-norm identity
+      A₀(X)³ + X ψ(X³)³ = ψ(X)⁴ / ψ(X³), adapted via Eisenstein-integer PowerSeries norm
+      factorization in unselected A161800/Theta3.lean to establish the three OEIS A161804
+      trisection identities without claiming mathematical priority.
+  - title: "The big de Rham-Witt complex"
+    authors:
+      - "Lars Hesselholt"
+    id: "https://doi.org/10.1007/s11511-015-0124-y"
+    type: "paper"
+    location: "Acta Mathematica 214, no. 1 (2015), 135-207 (preprint https://arxiv.org/abs/1006.3125v3)"
+    relationship: "background"
+    author_endorsement: "n/a"
+    note: >-
+      Classical big-Witt vector reference: the prime-power weight p^(v_p(n)+1) is the
+      logarithmic-derivative ghost sequence of (1 − q)^(−p) ∏_{j ≥ 1} (1 − q^(p^j))^(−(p−1)),
+      so multiplicativity of the big-Witt ghost map explains the universal ℤ⟦q⟧-integrality of
+      exp(∑_{n ≥ 1} c_f(n) p^(v_p(n)+1) q^n / n) by Witt multiplication. Our contribution lies in
+      the explicit PowerSeries ℤ dissections (M(q^p) f(q)^p, G(q⁴) f(q)³ f(−q), F(q⁴) θ₃(q),
+      and M₃(q³) ψ(q)³) and self-contained Mathlib-only Lean 4 proofs via telescoping Euler
+      exponents.
+  - title: "Dold sequences, periodic points, and dynamics"
+    authors:
+      - "Jakub Byszewski"
+      - "Grzegorz Graff"
+      - "Thomas Ward"
+    id: "https://doi.org/10.1112/blms.12531"
+    type: "paper"
+    location: "Bulletin of the London Mathematical Society 53, no. 5 (2021), 1263-1298"
+    relationship: "background"
+    author_endorsement: "n/a"
+    note: >-
+      Classical Dold-congruence survey characterizing integer sequences u(n) whose formal
+      exponential exp(∑_{n ≥ 1} u(n) q^n / n) belongs to ℤ⟦q⟧ via Gauss-Dold Möbius congruences.
+      The dyadic step divisibility condition
+      2^a ∣ ((3 − 2^(a+1)) c(a) − (3 − 2^a) c(a − 1)) (a ≥ 1) in
+      hanna_parametric_2adic_integrality_iff is the explicit specialization of those classical
+      congruences to u(n) = A002129(n) c(v₂(n)), proved directly in Lean 4.
+
+related_formalizations:
+  - id: "https://github.com/leanprover-community/mathlib4/blob/fc4f59e577feb1a4956671bc04ac18aaaf8cd842/Mathlib/Combinatorics/Enumerative/Pentagonal/PowerSeries.lean"
+    relationship: "builds-on"
+    note: >-
+      Pinned Mathlib v4.36.0 module by Weiyi Wang et al. (commit
+      fc4f59e577feb1a4956671bc04ac18aaaf8cd842, alongside
+      Mathlib/Combinatorics/Enumerative/Pentagonal/Basic.lean and
+      Mathlib/RingTheory/PowerSeries/PiTopology.lean) imported by A161800/Theta3.lean for
+      pentagonal, pentagonal_injective, and PowerSeries.WithPiTopology infinite-product
+      infrastructure.
+  - id: "https://github.com/leanprover-community/mathlib4/blob/fc4f59e577feb1a4956671bc04ac18aaaf8cd842/Mathlib/NumberTheory/ModularForms/JacobiTheta/OneVariable.lean"
+    relationship: "independent"
+    note: >-
+      Pinned Mathlib v4.36.0 module (commit fc4f59e577feb1a4956671bc04ac18aaaf8cd842, alongside
+      TwoVariable.lean, Bounds.lean, and Manifold.lean) formalizing complex-analytic Jacobi theta
+      functions jacobiTheta and jacobiTheta₂ on the complex upper half-plane via Poisson
+      summation; it does not provide formal PowerSeries ℤ triple-product or dissection identities
+      and is not imported by this formalization.
+  - id: "https://github.com/AxiomMath/RogersRamanujan/blob/dd2ad2fe532b84a189812a30e3d3aec15a87eb60/RogersRamanujan/NumberTheory/QTheory/JacobiTripleProduct/Basic.lean"
+    relationship: "independent"
+    note: >-
+      Pinned Lean 4 module by Kenny Lau, Seewoo Lee, and Ken Ono (commit
+      dd2ad2fe532b84a189812a30e3d3aec15a87eb60, preprint https://arxiv.org/abs/2607.01544v3)
+      proving jacobi_triple_product over complete nonarchimedean commutative rings
+      (IsTopologicallyNilpotent q) in JacobiTripleProduct/Basic.lean, MvLaurentSeries identities
+      in PowerSeriesIdentity.lean, and Jacobi's Euler-product cube identity
+      (q; q)_∞³ = ∑_{n ≥ 0} (−1)^n (2n + 1) q^(n(n+1)/2)
+      (hasSum_qPochhammerInf_self_pow_three_powerSeries, distinct from Ramanujan's cubic ψ-norm
+      A₀(X)³ + X ψ(X³)³ = ψ(X)⁴ / ψ(X³)) over CommRing R in JacobiTriangular.lean; this
+      repository shares no code with RogersRamanujan.
+  - id: "https://github.com/google-deepmind/formal-papers/blob/6fbdced1be1cb1154052f19f5ca64052e32dc819/PaperLib/NumberTheory/QSeries/ThetaAsymptotics.lean"
+    relationship: "independent"
+    note: >-
+      Pinned Lean 4 module (commit 6fbdced1be1cb1154052f19f5ca64052e32dc819) proving formal-series
+      tsum_pow_quadratic_eq_tprod, ramanujanPsi_eq_tprod_neg_mul_expand_two, and Jacobi's
+      Euler-product cube identity pentagonalSeries_cube_eq_jacobiCubeSeries (distinct from
+      Ramanujan's cubic ψ-norm) over CommRing R alongside analytic
+      tsum_pow_natAbs_sq_eq_qPochhammerInf and tsum_pow_tri_eq_qPochhammerInf (‖q‖ < 1 in a
+      complete normed field); does not treat OEIS A161800-A161804.
+  - id: "https://github.com/facebookresearch/atlas-lean/blob/6e685a94ef079b4af05b41d33bd3344594b8b1ac/MathlibExt/Analysis/SpecialFunctions/JacobiThetaProduct.lean"
+    relationship: "independent"
+    note: >-
+      Pinned Lean 4 module (commit 6e685a94ef079b4af05b41d33bd3344594b8b1ac, alongside
+      JacobiThetaTwoProduct.lean and JacobiTripleProduct.lean) proving complex-analytic Jacobi
+      theta infinite-product identities over ℂ (jacobiTheta₂_eq_tprod on Im τ > 0 and
+      jacobi_triple_product for ‖q‖ < 1); independent of this formal PowerSeries ℤ development.
+  - id: "https://github.com/raghavs1729/Research-Math/blob/2fbe0ded702af68698f28916cbdf5a5f3521caef/2026-11-number-theory-q-series/lean/lean-krtw/KRTW/JTP.lean"
+    relationship: "independent"
+    note: >-
+      Pinned Lean 4 module by Raghav Sharma (commit 2fbe0ded702af68698f28916cbdf5a5f3521caef,
+      preprint https://doi.org/10.5281/zenodo.24580916) proving Jacobi triple product
+      specializations jtp_theta and jtp_gen over K⟦X⟧ for a field K (together with
+      2026-11-number-theory-q-series/lean/lean-nahm/Nahm/JTP.lean).
+  - id: "https://github.com/tomdif/RamanujanLean/blob/f80eda88cfdc573ab50c1ccb0c67d41796da489c/RamanujanTau/ALTheta.lean"
+    relationship: "independent"
+    note: >-
+      Pinned Lean 4 formalization (commit f80eda88cfdc573ab50c1ccb0c67d41796da489c, alongside
+      RamanujanTau/ALJacobi.lean, RamanujanTau/ALThetaCore.lean, RamanujanTau/MTC/ThetaMul.lean,
+      RamanujanTau/MockTheta5ClassicalJTP.lean, and conditional Jacobi Euler-product cube lemma
+      jacobi_cube_identity_of_coeff with a q^48 decide check in
+      RamanujanTau/MockTheta5JacobiCube.lean, distinct from Ramanujan's cubic ψ-norm).
+  - id: "https://github.com/primaryhosting/brockian-mathematics/blob/29426ff65b6f1fd68d594e529632eb79b5be3089/aristotle/best_proofs/Brockian_Ramanujan7_qb_succ_succ.lean"
+    relationship: "independent"
+    note: >-
+      Pinned Lean 4 formalization (commit 29426ff65b6f1fd68d594e529632eb79b5be3089) proving
+      finite_jtp over CommRing R and Jacobi's Euler-product cube identity jacobi_cube over
+      PowerSeries (ZMod 7) (distinct from Ramanujan's cubic ψ-norm).
+  - id: "https://github.com/yuma-mizuno/KR-mod9-lean/blob/f8612fcd96454690967ad04daf4fd9a1c2acbe77/KanadeRussell/Product/JacobiCube.lean"
+    relationship: "independent"
+    note: >-
+      Pinned Lean 4 formalization by Yuma Mizuno (commit
+      f8612fcd96454690967ad04daf4fd9a1c2acbe77) proving Jacobi's Euler-product cube identity
+      jacobi_cube_a2 over uniform topological commutative rings (distinct from Ramanujan's cubic
+      ψ-norm).
+  - id: "https://isa-afp.org/release/afp-Theta_Functions-2026-10-26.tar.gz"
+    relationship: "independent"
+    note: >-
+      Dated Isabelle/HOL Archive of Formal Proofs release archive for Theta_Functions by Manuel
+      Eberl (release 2026-10-26; entry https://www.isa-afp.org/entries/Theta_Functions.html,
+      published Dec. 2, 2024; see also Eberl, Li, and Paulson, ITP 2026,
+      https://doi.org/10.4230/LIPIcs.ITP.2026.23), formalizing Ramanujan's general theta
+      function f(a, b) and Jacobi theta product identities.
+  - id: "https://isa-afp.org/release/afp-Lambert_Series-2026-10-26.tar.gz"
+    relationship: "independent"
+    note: >-
+      Dated Isabelle/HOL Archive of Formal Proofs release archive for Lambert_Series by Manuel
+      Eberl (release 2026-10-26; entry https://www.isa-afp.org/entries/Lambert_Series.html,
+      published Nov. 24, 2023), formalizing analytic Lambert-series and divisor-sum generating
+      function identities over ℂ as an analytic precedent independent of this formal
+      PowerSeries ℤ logarithmic-derivative development.
+
+status:
+  scope: >-
+    comparator.json selects 14 declarations in Challenge.lean against Solution.lean (zero sorry,
+    zero native_decide, standard axioms propext, Classical.choice, and Quot.sound only, audited
+    externally by comparator and leanchecker): 13 proved in
+    A161800/ExpEuler.lean (4: hanna_series_exists_unique, hanna_parametric_2adic_integrality_iff,
+    universal_p_adic_hanna_transform, universal_two_adic_quadrasection) or
+    A161800/Quadrasection.lean (9: theta_and_base_series_exists_unique,
+    hanna_conjecture_mod4_vanishing, hanna_quadrasection_units,
+    hanna_conjecture_quadrasection_ratio, hanna_four_section_and_euler_products,
+    hanna_parametric_2adic_iff, hanna_a161803_quadrasections,
+    hanna_a161804_exists_unique_and_dissection, hanna_a161804_trisection_conjectures) and
+    re-exported by Solution.lean, plus hanna_cluster_initial_values (28 prefix values across
+    A161800 indices 0..13, A161803 indices 0..7, and A161804 indices 0..5, whereas manuscript
+    Table 1 displays 70 values across the cluster) proved in Solution.lean via
+    hanna_cluster_initial_values_of_ode from A161800/Audit.lean. Specifically,
+    theta_and_base_series_exists_unique gives single-valued existence (∃!) in ℤ⟦q⟧ for all four
+    base series (θ₃, Θ₂, ψ, S_sq) together with IsIntExpOfLogCoeffs exponential characterizations
+    for ψ (from OEIS A002129) and S_sq (from unitLogDerivCoeff S_sq = OEIS A162552, i.e.,
+    A162552(n) = [x^n](x S_sq'(x)/S_sq(x)) and log S_sq(x) = ∑_{n ≥ 1} A162552(n) x^n / n);
+    selected statements establish explicit HasProd Euler products for A, F, and M₃ and give
+    Q₀ = F · θ₃ (OEIS A161801) and Q₁ = F · Θ₂ (OEIS A161802). Unselected supporting modules
+    contain the index-splitting base-series dissections (S_sq, θ₃, ψ), qPochhammerInf infinite
+    products for ψ, θ₃, and A₀ via (p, s) bilateral Rothe specializations, and the
+    Eisenstein-integer cubic ψ-norm in A161800/Theta3.lean; the PowerSeries.exp substitution
+    bridge, generic E_p Euler-product construction, and generic torsion-free K-section lemma
+    unitLogDerivCoeffR_eq_off_dvd_iff_existsUnique_expand_mul (over a HasUniqueDiv torsion-free
+    ring with constantCoeff = 1 normalized units, used for the two universal laws and for
+    sufficiency in hanna_parametric_2adic_iff, whereas the specific A161800 and A161804 product
+    factorizations in A161800/Quadrasection.lean use direct unitLogDerivCoeff comparison) in
+    A161800/ExpEuler.lean; and the independent Defs-only rational ODE and square-logarithm
+    recursions in A161800/Audit.lean. The iterated ψ-tower identity for A161804 is an informal
+    companion verified computationally through degree 400 in verify/check_a161800.py, which
+    executes 15 exact checks at default N = 400 (recurrence to degree 400, direct Taylor sum to
+    K = 80, residue tests over original coefficient indices d ≤ N, quadrasections to m₀ = 100 /
+    m₁ = 99 / m₄ = 99, trisections to m₃ = 132, q-binomials at M = 10 / d ≤ 50, parametric cases
+    to d ≤ 64 where N = 1 distinguishes c(0) only, universal p-adic cases to d ≤ 48, and 15/15
+    perturbation controls at N_ctrl = 16).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  main_results:
+    - declaration: "OeisA161800.hanna_series_exists_unique"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "OeisA161800.theta_and_base_series_exists_unique"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "OeisA161800.hanna_conjecture_mod4_vanishing"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "OeisA161800.hanna_quadrasection_units"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "OeisA161800.hanna_conjecture_quadrasection_ratio"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "OeisA161800.hanna_four_section_and_euler_products"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "OeisA161800.hanna_parametric_2adic_iff"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "OeisA161800.hanna_parametric_2adic_integrality_iff"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "OeisA161800.hanna_a161803_quadrasections"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "OeisA161800.hanna_a161804_exists_unique_and_dissection"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "OeisA161800.hanna_a161804_trisection_conjectures"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "OeisA161800.universal_p_adic_hanna_transform"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "OeisA161800.universal_two_adic_quadrasection"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "OeisA161800.hanna_cluster_initial_values"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "gemini-4-carbon"
+      framework: "Google Antigravity (T3 Code)"
+      tool_setup: >-
+        Google Antigravity (gemini-4-carbon, Google DeepMind) running in T3 Code under the
+        direction of Lucas Daniel Flowers conducted candidate screening, literature and
+        code-forge prior-art sweeps, mathematical proof derivations, standalone Python
+        verification (verify/check_a161800.py), Lean 4 (v4.36.0) formalization, manuscript
+        preparation, and isolated read-only subagent statement and metadata checks.
+    - method: "agent"
+      models:
+        - "gemini-4-neon"
+      framework: "Google Antigravity (T3 Code)"
+      tool_setup: >-
+        Google Antigravity (gemini-4-neon, Google DeepMind) performed an independent
+        second-model read-only prior-art and scope check across registries, OEIS, scholarly
+        indexes, and GitHub, as well as the post-revision read-only editorial confirmation
+        review of the repository snapshot and companion manuscript.
+    - method: "agent"
+      models:
+        - "gpt-6.2-sol"
+      framework: "OpenAI Codex CLI"
+      tool_setup: >-
+        OpenAI Codex CLI (gpt-6.2-sol) performed pre-submission mathematical, formal-scope,
+        and metadata editorial review on the repository snapshot and companion manuscript.
+  notes: >-
+    AI assistance was material across candidate screening, prior-art sweeps, proof
+    construction, standalone computational verification, Lean 4 formalization, manuscript and
+    metadata preparation, and pre-submission editorial review (Google Antigravity
+    gemini-4-carbon and gemini-4-neon, plus OpenAI Codex CLI gpt-6.2-sol). Lucas Daniel Flowers
+    directed the research, set the verification gates, and takes full responsibility as the sole
+    human author and maintainer; no AI system is listed in project.authors or
+    project.responsible_maintainers.
+
+fidelity:
+  divergences: >-
+    (1) Formal rational-exponential specification and Classical.epsilon selection: Hanna writes
+    A(q) = exp(∑_{n ≥ 1} ... q^n / n) formally and provides truncated PARI programs, whereas
+    Challenge.lean specifies IsIntExpOfLogCoeffs c A via HasSum (ratExpTerm (ratLogSeries c))
+    (toRatPowerSeries A) in PowerSeries.WithPiTopology over ℚ (where degreewise finite support
+    makes convergence independent of metric vs. discrete topology on ℚ) and selects
+    hannaSeries, hannaA161803Series, hannaA161804Series, theta3Series, theta2NormSeries,
+    psiSeries, and squaresSeries via Classical.epsilon, justified by the single-valuedness
+    theorems hanna_series_exists_unique, theta_and_base_series_exists_unique,
+    hanna_a161803_quadrasections, and hanna_a161804_exists_unique_and_dissection.
+    (2) Conventional nome X in Θ₂(X) = X^(−1/4) θ₂(X) vs. quadrasection substitution X = q⁴,
+    nonnegative exponent casts, and guarded ℕ subtraction: in conventional nome X where
+    θ₂(X) = ∑_{m ∈ ℤ} X^((m + 1/2)²), normalizing directly in X gives
+    Θ₂(X) = X^(−1/4) θ₂(X) = ∑_{m ∈ ℤ} X^(m(m+1)) (theta2NormSeries), which already clears the
+    fractional X^(1/4) prefactor in Q₁(X)/Q₀(X) = Θ₂(X)/θ₃(X) (OEIS A127392), formalized in
+    hanna_conjecture_quadrasection_ratio as Q₁ * uQ⁻¹ = Θ₂ * uT⁻¹ for units uQ, uT casting to
+    Q₀ and θ₃ (backed by hanna_quadrasection_units); separately, substituting X = q⁴ relates
+    the compressed quadrasection variable X to the unsectioned series
+    A(q) = Q₀(q⁴) + q Q₁(q⁴) and θ₃(q) = θ₃(q⁴) + q Θ₂(q⁴) (where q Θ₂(q⁴) = θ₂(q⁴)). In
+    addition, oblongExp (m : ℤ) : ℕ := (m * (m + 1)).toNat is paired with natCast_oblongExp
+    proving (oblongExp m : ℤ) = m * (m + 1) for all m : ℤ; a002129 avoids (−1)^(d − 1)
+    underflow via if d % 2 = 1 then (d : ℤ) else −(d : ℤ); commonFactorFExp k =
+    4 * (3 * 2 ^ (k.factorization 2) − 1) avoids underflow since 3 * 2^e ≥ 3; a − 1 in
+    hanna_parametric_2adic_integrality_iff is guarded by 1 ≤ a; and
+    hanna_a161804_trisection_conjectures rewrites Dedekind-eta prefactors q^(−1/3), q^(−2/3)
+    into qPochhammerInf products in ℤ⟦q⟧ (with explicit Multipliable for step ≥ 1, where each
+    factor 1 − X^m has order 0 while (1 − X^m) − 1 = −X^m has increasing positive X-order) and
+    states T₂(q)/T₁(q) = A092848(q) as T2_161804 = T1_161804 * a092848Series alongside
+    constantCoeff T1_161804 = 3 in the torsion-free domain ℤ⟦q⟧.
+    (3) Finite-prefix OEIS fixture verification with local source and license attribution:
+    13 short integer-prefix numerical fixtures (56 terms of A161800, 29 of A161801, 28 of
+    A161802, 64 each of A002129 and A006519, 39 of A127392, 47 of A162552, 49 of A161803, 36 of
+    A038500, 38 of A161804, and 24 each of A132977, A132978, and A092848) are checked in
+    verify/check_a161800.py under a local source and CC BY-SA 4.0 license comment block
+    crediting The OEIS Foundation Inc. (https://oeis.org/wiki/The_OEIS_End-User_License_Agreement)
+    and oeis/oeisdata@a127d46de33c653c365bc87c6eea87620fd4dba7, alongside 28 prefix locks in
+    hanna_cluster_initial_values (compared with 70 displayed entries in manuscript Table 1),
+    without formalizing Hanna's imperative PARI scripts or redistributing OEIS prose.
+    (4) Comparator-selected theorem boundaries vs. unselected supporting modules:
+    comparator.json selects 14 declarations (4 proved in A161800/ExpEuler.lean, 9 in
+    A161800/Quadrasection.lean, and hanna_cluster_initial_values in Solution.lean via
+    hanna_cluster_initial_values_of_ode from A161800/Audit.lean), which establish explicit
+    HasProd Euler products for A, F, and M₃ and give Q₀ = F · θ₃ and Q₁ = F · Θ₂. The
+    index-splitting base-series dissections, qPochhammerInf infinite products for ψ, θ₃, and
+    A₀, and Eisenstein-integer cubic ψ-norm (A161800/Theta3.lean), the generic E_p Euler-product
+    construction and torsion-free K-section lemma
+    unitLogDerivCoeffR_eq_off_dvd_iff_existsUnique_expand_mul (A161800/ExpEuler.lean), and the
+    independent Defs-only ODE recursion (A161800/Audit.lean) belong to unselected supporting
+    modules, while the iterated ψ-tower identity
+    A₁₆₁₈₀₄(q) = ψ(q)³ ∏_{j ≥ 1} ψ(q^(3^j))^(8 · 3^(j−1)) is an informal companion checked
+    computationally through degree 400 in verify/check_a161800.py.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "OpenAI Codex CLI (gpt-6.2-sol, pre-submission mathematical, formal-scope, and metadata editorial review)"
+    - "Google Antigravity (gemini-4-neon, independent prior-art and scope check and post-revision editorial confirmation review)"
+    - "Google Antigravity (gemini-4-carbon, isolated read-only statement and metadata checks)"
+  notes: >-
+    Pre-submission editorial review was conducted with OpenAI Codex CLI (gpt-6.2-sol, Round 1)
+    and Google Antigravity (gemini-4-neon, post-revision Round 2 confirmation review) alongside
+    standalone exact-arithmetic checks in verify/check_a161800.py (--n-max 400 --selftest, 15/15
+    checks passed and 15/15 perturbation controls rejected), an independent second-model
+    read-only prior-art check by Google Antigravity (gemini-4-neon), and isolated read-only
+    Google Antigravity (gemini-4-carbon) statement and metadata checks on Lean v4.36.0 and
+    Mathlib v4.36.0 prior to public push of https://github.com/lflowers01/oeis-a161800.
+    Prior-art searches on 2026-12-13 queried oeis/oeisdata@a127d46de33c653c365bc87c6eea87620fd4dba7
+    (26 pinned .seq blobs) and live OEIS JSON/HTML histories (8 global queries: A161800 [5],
+    A161801 [3], A161802 [3], seqfan A161800 [0], A161800 proof [1], and 3 coefficient queries);
+    Palomar data.palomar-registry.org/api/v1/results at revision = 2642 across 36 ?q= queries
+    with all cursors exhausted (A161800..A161804, 161800..161804, oeis:a161800, oeis-a161800,
+    OeisA161800, A127392, 127392, A127391, A079006, A001936, A001938, A002129, A006519, A162552,
+    A038500, A000123, A000122, A010054, quadrasection, quadrisection, trisection Hanna,
+    eulerTheta, IsHannaA161800Series [0 hits each]; Paul D. Hanna [11 unrelated]; Hanna [11
+    unrelated]; theta_2 [84 across 4 pages, 0 related]; theta_3 [84 across 4 pages, 0 related];
+    Jacobi theta [3 unrelated]), recent.json (200 entries, latest PALOMAR-2026-12-13-000045, 0
+    hits), feed.xml (442,407 bytes, 0 hits), and 8 PalomarRegistry/* repositories;
+    ChaloupeMusic/lean-proof-index@93c104473b54019f60a75491e68d619c8b675554 (8,185 declarations
+    + 29 external proofs); google-deepmind/formal-conjectures@f35ed296fa0afc69dbb1706cc6f8f0120698d24e
+    (2,722 tree entries); lefttosolve2/open-math-agents@f7630f886f2e6d13f2e2f24e9b3dca6371ff74ce;
+    Foundation-0/math0@aad1caf611c3a7a440546c586f481a5653eb811c (4,684 tree entries);
+    the-omega-institute/trureturing@ec0e5b2d6f7dc0d47dc12f8e7ee4f8a72f793a87; GitHub global
+    search (32 HTTP-200 queries: 7 repositories [0], 8 issues [20 hex/non-math], 17 code);
+    GitLab (11 queries [0]); MathOverflow (12 queries + MO #59192 [0 related]); MathSE (12
+    queries + MathSE #1428124 [0 related]); arXiv API (16 search queries + 6-paper id_list, 17
+    HTTP-200 calls [0 related]); Zenodo API (21 HTTP-200 queries [0 related]); DataCite API (14
+    search + 5 DOI HTTP-200 calls [0 related]); Crossref API (14 search + 16 DOI HTTP-200 calls
+    [0 related]); OpenCitations COCI (7 forward-citation sweeps [0 related]); OSF (3 queries
+    [0]); and Isabelle AFP (4 entries, 2026-10-26 release). No human peer review has taken place
+    yet; private repositories, unindexed pages, works under peer review, and rate-limited or
+    anti-bot-gated endpoints (OpenAlex, Semantic Scholar, Codeberg, Exa, Google Books HTTP 429;
+    DBLP HTTP 202) cannot be ruled out, and no priority claim is made.
+
+alignment:
+  namespace: "OeisA161800"
+  statements:
+    - source: >-
+        Paul D. Hanna, OEIS A161800 (July 19, 2009): existence and single-valuedness in ℤ⟦q⟧ of
+        A(q) = exp(∑_{n ≥ 1} A002129(n) · 2 · A006519(n) q^n / n) (proved in
+        A161800/ExpEuler.lean).
+      lean: "OeisA161800.hanna_series_exists_unique"
+      module: "Solution"
+      status: "proved"
+    - source: >-
+        Jacobi (1829), Glaisher (1907), Ramanujan/Berndt (1991), and Hanna (OEIS A162552, 2009)
+        formal power-series specifications: single-valued existence (∃!) in ℤ⟦q⟧ of all four
+        base series θ₃(q) = ∑_{m ∈ ℤ} q^(m²), Θ₂(q) = q^(−1/4) θ₂(q) = ∑_{m ∈ ℤ} q^(m(m+1)),
+        ψ(q) = ∑_{n ≥ 0} q^(n(n+1)/2), and S_sq(q) = ∑_{n ≥ 0} q^(n²), together with
+        IsIntExpOfLogCoeffs exponential characterizations for ψ (via A002129) and S_sq (via
+        unitLogDerivCoeff S_sq = A162552, where [x^n](x S_sq'(x)/S_sq(x)) = A162552(n)) (proved
+        in A161800/Quadrasection.lean).
+      lean: "OeisA161800.theta_and_base_series_exists_unique"
+      module: "Solution"
+      status: "proved"
+    - source: >-
+        Conjecture recorded by Paul D. Hanna in OEIS A161800 (July 19, 2009; no earlier proof
+        identified in the stated search): a(n) = 0 whenever n ≡ 2 or 3 (mod 4) (proved in
+        A161800/Quadrasection.lean).
+      lean: "OeisA161800.hanna_conjecture_mod4_vanishing"
+      module: "Solution"
+      status: "proved"
+    - source: >-
+        Unit invertibility in ℤ⟦q⟧ of the even quadrasection Q₀(q) (OEIS A161801) and Jacobi
+        θ₃(q) supporting Hanna's quadrasection quotient (proved in A161800/Quadrasection.lean).
+      lean: "OeisA161800.hanna_quadrasection_units"
+      module: "Solution"
+      status: "proved"
+    - source: >-
+        Conjecture recorded by Paul D. Hanna in OEIS A161800 (July 19, 2009; no earlier proof
+        identified in the stated search): Q₁(X) / Q₀(X) = Θ₂(X) / θ₃(X) = X^(−1/4) θ₂(X) / θ₃(X)
+        (OEIS A127392) in ℤ⟦X⟧ (proved in A161800/Quadrasection.lean).
+      lean: "OeisA161800.hanna_conjecture_quadrasection_ratio"
+      module: "Solution"
+      status: "proved"
+    - source: >-
+        Result of this work on Hanna's OEIS A161800-A161802: 4-section factorization
+        A(q) = F(q⁴) θ₃(q) with Q₀ = F · θ₃ (OEIS A161801) and Q₁ = F · Θ₂ (OEIS A161802),
+        together with explicit HasProd Euler products for A(q) and
+        F(X) = ∏_{k ≥ 1} (1 − X^k)^(4(3 · 2^(v₂(k)) − 1)) (proved in
+        A161800/Quadrasection.lean).
+      lean: "OeisA161800.hanna_four_section_and_euler_products"
+      module: "Solution"
+      status: "proved"
+    - source: >-
+        Result of this work: for any c : ℕ → ℚ, exp(∑_{n ≥ 1} A002129(n) c(v₂(n)) q^n / n) in
+        ℚ⟦q⟧ satisfies modulo-4 vanishing and Q_{1,c} · θ₃ = Q_{0,c} · Θ₂ if and only if
+        c(0) = 2 and c(1) = 4 (with c(a) arbitrary for a ≥ 2) (proved in
+        A161800/Quadrasection.lean).
+      lean: "OeisA161800.hanna_parametric_2adic_iff"
+      module: "Solution"
+      status: "proved"
+    - source: >-
+        Specialization of classical Dold-congruence integrality (Byszewski, Graff, and Ward
+        2021) proved in this work: for any c : ℕ → ℤ,
+        exp(∑_{n ≥ 1} A002129(n) c(v₂(n)) q^n / n) lies in ℤ⟦q⟧ if and only if
+        2^a ∣ ((3 − 2^(a+1)) c(a) − (3 − 2^a) c(a − 1)) for every a ≥ 1 (proved in
+        A161800/ExpEuler.lean).
+      lean: "OeisA161800.hanna_parametric_2adic_integrality_iff"
+      module: "Solution"
+      status: "proved"
+    - source: >-
+        Existence and single-valuedness in ℤ⟦x⟧ of Paul D. Hanna's OEIS A161803 series (July 19,
+        2009), together with this work's residue-2 vanishing law a₁₆₁₈₀₃(4n + 2) = 0, residue-3
+        witness a₁₆₁₈₀₃(3) = −2, and polynomial quadrasection syzygies among R₀, R₁, and R₃
+        (proved in A161800/Quadrasection.lean).
+      lean: "OeisA161800.hanna_a161803_quadrasections"
+      module: "Solution"
+      status: "proved"
+    - source: >-
+        Existence and single-valuedness in ℤ⟦q⟧ of Paul D. Hanna's OEIS A161804 series (July 20,
+        2009), together with this work's explicit 3-dissection A₁₆₁₈₀₄(q) = M₃(q³) ψ(q)³ and
+        HasProd Euler product for M₃(X) (proved in A161800/Quadrasection.lean).
+      lean: "OeisA161800.hanna_a161804_exists_unique_and_dissection"
+      module: "Solution"
+      status: "proved"
+    - source: >-
+        Three trisection conjectures recorded by Paul D. Hanna in OEIS A161804 (July 20, 2009 /
+        February 11, 2020; no earlier proof identified in the stated search): Multipliable
+        convergence of qPochhammerInf factors for step ≥ 1, unit invertibility of T₀(−q),
+        constantCoeff T₁ = 3, T₁(−q) = 3 T₀(−q) A132977(q), T₂(−q) = 3 T₀(−q) A132978(q), and
+        T₂(q) = T₁(q) A092848(q) (OEIS A161805-A161807; proved in A161800/Quadrasection.lean).
+      lean: "OeisA161800.hanna_a161804_trisection_conjectures"
+      module: "Solution"
+      status: "proved"
+    - source: >-
+        Universal prime-p Hanna transform (integrality related to big-Witt ghost multiplicativity,
+        Hesselholt 2015, with explicit PowerSeries ℤ dissection proved in this work): for every
+        prime p and every f ∈ ℤ⟦q⟧ with f(0) = 1, exp(∑_{n ≥ 1} c_f(n) p^(v_p(n)+1) q^n / n)
+        lies in ℤ⟦q⟧ and factors as M(q^p) f(q)^p (proved in A161800/ExpEuler.lean).
+      lean: "OeisA161800.universal_p_adic_hanna_transform"
+      module: "Solution"
+      status: "proved"
+    - source: >-
+        Universal 2-adic quadrasection law proved in this work: for every f ∈ ℤ⟦q⟧ with
+        f(0) = 1, single-valued existence in ℤ⟦q⟧ of
+        H₂[f](q) = exp(∑_{n ≥ 1} c_f(n) · 2 · A006519(n) q^n / n) and single-valued
+        factorization H₂[f](q) = G(q⁴) (f(q)³ f(−q)) with G(0) = 1 (proved in
+        A161800/ExpEuler.lean).
+      lean: "OeisA161800.universal_two_adic_quadrasection"
+      module: "Solution"
+      status: "proved"
+    - source: >-
+        28 published OEIS initial-value checks across A161800 (indices 0..13), A161803
+        (indices 0..7), and A161804 (indices 0..5) (proved in Solution.lean via
+        hanna_cluster_initial_values_of_ode from A161800/Audit.lean).
+      lean: "OeisA161800.hanna_cluster_initial_values"
+      module: "Solution"
+      status: "proved"
+
+acknowledgements: >-
+  Mathlib (v4.36.0); Paul D. Hanna (OEIS A161800-A161809, A162552), N. J. A. Sloane (OEIS
+  A127392, A002129, A006519, A038500, A000123), Simon Plouffe (OEIS A006519), Michael Somos
+  (OEIS A079006, A132977, A132978, A092848), and The OEIS Foundation Inc.
+  (https://oeis.org/wiki/The_OEIS_End-User_License_Agreement); classical Witt and Dold
+  exposition by Lars Hesselholt and by Jakub Byszewski, Grzegorz Graff, and Thomas Ward;
+  external Jacobi, theta, and Lambert-series formalization authors (AxiomMath/RogersRamanujan,
+  google-deepmind/formal-papers, facebookresearch/atlas-lean, raghavs1729/Research-Math,
+  tomdif/RamanujanLean, primaryhosting/brockian-mathematics, yuma-mizuno/KR-mod9-lean, and
+  Manuel Eberl in Isabelle AFP Theta_Functions and Lambert_Series); Google Antigravity
+  (gemini-4-carbon and gemini-4-neon, Google DeepMind); and OpenAI Codex CLI (gpt-6.2-sol).

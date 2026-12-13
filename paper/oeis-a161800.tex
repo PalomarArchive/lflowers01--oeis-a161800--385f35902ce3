@@ -1,0 +1,789 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[protrusion=true,expansion=false]{microtype}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,urlcolor=blue!55!black,citecolor=blue!55!black]{hyperref}
+\def\UrlBreaks{\do\/\do-\do\_\do\0\do\1\do\2\do\3\do\4\do\5\do\6\do\7\do\8\do\9\do\a\do\b\do\c\do\d\do\e\do\f}
+\Urlmuskip=0mu plus 2mu\relax
+\hypersetup{
+  pdftitle={Paul D. Hanna's p-Adic Divisor-Exponential Conjectures and Theta Dissections for OEIS A161800-A161804},
+  pdfauthor={Lucas Daniel Flowers},
+  pdfkeywords={Jacobi theta functions, q-series dissections, formal power series, OEIS A161800, OEIS A161803, OEIS A161804, Lean 4, formal verification}
+}
+\emergencystretch=2em
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\llbracket}{\mathopen{[\![}}
+\newcommand{\rrbracket}{\mathclose{]\!]}}
+
+\title[Hanna's $p$-Adic Divisor-Exponential Conjectures (A161800--A161804)]{Paul D. Hanna's $p$-Adic Divisor-Exponential Conjectures and Theta Dissections for OEIS A161800--A161804}
+\author{Lucas Daniel Flowers}
+\address{Purdue University, West Lafayette, IN, USA}
+\email{flower58@purdue.edu}
+\thanks{AI assistance: Google Antigravity (\texttt{gemini-4-carbon} and \texttt{gemini-4-neon}, Google DeepMind) assisted with candidate screening, prior-art audits, mathematical derivations, computational checks, Lean~4 formalization, and manuscript drafting, and OpenAI Codex CLI (\texttt{gpt-6.2-sol}, OpenAI) performed pre-submission editorial review under the direction of the author, who takes full responsibility for the content; see Section~\ref{sec:ai}.}
+\subjclass[2020]{Primary 11F27; Secondary 05A30, 11A25, 11P84, 13F25, 68V20}
+\keywords{Jacobi theta functions, $q$-series dissections, formal power series, OEIS A161800, OEIS A161803, OEIS A161804, Lean 4, formal verification}
+\date{December 13, 2026}
+
+\begin{document}
+
+\begin{abstract}
+In July 2009, Paul D.~Hanna introduced a cluster of exponential formal power series in the OEIS (A161800--A161808) by weighting divisor logarithmic derivatives with $p$-adic prime-power factors $p^{v_p(n)+1}$. We prove a universal $p$-adic transform law in $\mathbb{Z}\llbracket q \rrbracket$: for every prime $p$ and unit $f \in 1 + q\mathbb{Z}\llbracket q \rrbracket$ with logarithmic derivative $\sum_{n \ge 1} c_f(n) q^n$, the series $H_p[f](q) = \exp(\sum_{n \ge 1} c_f(n) p^{v_p(n)+1} q^n / n)$ has integer coefficients and factors as $M_{p,f}(q^p) f(q)^p$, with $H_2[f](q) = G_f(q^4) f(q)^3 f(-q)$ at $p = 2$. Specializing $f$ to Ramanujan's $\psi(q)$ and $\sum_{n \ge 0} q^{n^2}$ proves both conjectures recorded by Hanna on OEIS A161800 ($a(4n+2) = a(4n+3) = 0$ and $Q_1/Q_0 = q^{-1/4}\theta_2/\theta_3$), gives closed Euler products for A161800--A161802, establishes necessary-and-sufficient $2$-adic weight ($c(0)=2$, $c(1)=4$) and integrality criteria, determines the quadrasections of A161803, and proves all three trisection eta-quotient conjectures recorded by Hanna on A161804 (with no earlier proof identified in our search), formalized in Lean~4 (\texttt{v4.36.0}).
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+For every positive integer $n$, let $\zeta_1(n) = \mathrm{A002129}(n) := \sum_{d \mid n} (-1)^{d-1} d$ denote Glaisher's odd-minus-even divisor sum~\cite{Glaisher07,Sloane002129}, and for each prime $p$ let $v_p(n)$ denote the $p$-adic valuation of $n$, so $\mathrm{A006519}(n) = 2^{v_2(n)}$~\cite{Sloane006519} and $\mathrm{A038500}(n) = 3^{v_3(n)}$~\cite{Sloane038500} record the highest powers of $2$ and $3$ dividing $n$. Recall that $\zeta_1(n)$ arises classically as the logarithmic-derivative sequence of Ramanujan's unilateral triangular theta series $\psi(q) := \sum_{n=0}^{\infty} q^{n(n+1)/2} \in \mathbb{Z}\llbracket q \rrbracket$ (OEIS A010054). Likewise, for Euler's power-of-$2$ partition product $P(q) := \prod_{k=0}^{\infty} (1 - q^{2^k})^{-1}$, the scaled logarithmic derivative $(q\frac{d}{dq})\log P(q)$ has $n$-th coefficient $\sum_{k=0}^{v_2(n)} 2^k = 2^{v_2(n)+1} - 1$ (equal to $1$ at $n = 1$), whereas the binary-partition sequence OEIS A000123~\cite{Sloane000123} has generating function $P(q)/(1 - q)$, whose extra factor $(1 - q)^{-1}$ supplies $+1$ at every $n \ge 1$ to produce Hanna's weight $2^{v_2(n)+1} = 2\,\mathrm{A006519}(n)$ (equal to $2$ at $n = 1$).
+
+On July 19--20, 2009, Paul D.~Hanna~\cite{Hanna161800,Hanna161801,Hanna161803} introduced a family of formal exponential series in the On-Line Encyclopedia of Integer Sequences (OEIS) by multiplying logarithmic-derivative coefficients pointwise by $p^{v_p(n)+1}$. The flagship entry OEIS A161800~\cite{Hanna161800} is defined by
+\begin{equation}\label{eq:hanna-a161800}
+  A(q) = \sum_{n=0}^{\infty} a(n) q^n := \exp\!\left(\sum_{n=1}^{\infty} \mathrm{A002129}(n)\cdot 2\,\mathrm{A006519}(n)\,\frac{q^n}{n}\right),
+\end{equation}
+whose initial coefficients $1, 2, 0, 0, -6, -16, 0, 0, -8, 18, 0, 0, 112, 176, \dots$ exhibit two striking patterns that Hanna recorded as conjectures:\footnote{OEIS A161800 carries the explicit remark ``\texttt{[The above statements are conjectures needing proof.]}'' at its current \texttt{revision = 2} (Section~\ref{sec:related}).}
+\begin{itemize}[leftmargin=2.2em]
+  \item \textbf{Modulo-$4$ Vanishing Conjecture:} $a(n) = 0$ whenever $n \equiv 2$ or $3 \pmod{4}$.
+  \item \textbf{Quadrasection Ratio Conjecture:} For $Q_0(X) :=\allowbreak \sum_{n \ge 0} a(4n) X^n$ (OEIS A161801~\cite{Hanna161801}) and $Q_1(X) :=\allowbreak \sum_{n \ge 0} a(4n+1) X^n$ (OEIS A161802~\cite{Hanna161801}), the quotient $Q_1(X)/Q_0(X)$ equals the normalized Jacobi theta ratio $\Theta_2(X)/\theta_3(X)$ (OEIS A127392~\cite{Sloane127392}), where in the formal variable $X$ (with $\theta_2(X) := \sum_{m \in \mathbb{Z}} X^{(m+1/2)^2}$),
+  \[
+    \theta_3(X) := \sum_{m \in \mathbb{Z}} X^{m^2}, \qquad \Theta_2(X) := X^{-1/4}\theta_2(X) = \sum_{m \in \mathbb{Z}} X^{m(m+1)}.
+  \]
+\end{itemize}
+On the same dates, Hanna introduced two companion entries: OEIS A161803~\cite{Hanna161803}, replacing $\mathrm{A002129}(n)$ by the logarithmic-derivative coefficients $\mathrm{A162552}(n) := [x^n]\bigl(x S_{\mathrm{sq}}'(x)/S_{\mathrm{sq}}(x)\bigr)$ of the unilateral square series $S_{\mathrm{sq}}(x) := \sum_{n=0}^{\infty} x^{n^2}$ (equivalently $\log S_{\mathrm{sq}}(x) = \sum_{n=1}^{\infty} \mathrm{A162552}(n)\,x^n/n$, where $a_{161803}(4n+2) = 0$ empirically while $a_{161803}(3) = -2 \neq 0$), and the $3$-adic analogue OEIS A161804~\cite{Hanna161803},
+\begin{equation}\label{eq:hanna-a161804}
+  A_{161804}(q) = \sum_{n=0}^{\infty} a_{161804}(n) q^n := \exp\!\left(\sum_{n=1}^{\infty} \mathrm{A002129}(n)\cdot 3\,\mathrm{A038500}(n)\,\frac{q^n}{n}\right),
+\end{equation}
+for whose trisections $T_r(q) := \sum_{n=0}^{\infty} a_{161804}(3n+r) q^n$ ($r = 0, 1, 2$; OEIS A161805--A161807) Hanna conjectured three explicit eta-quotient ratio formulas in terms of OEIS A132977, A132978, and A092848~\cite{SomosEta}.
+
+In this paper we prove all five conjectures recorded by Hanna across OEIS A161800 and OEIS A161804 (with no earlier proof identified in the search documented in Section~\ref{sec:related}), determine the exact Euler-product and dissection structures of OEIS A161800--A161807, and establish complete parametric equivalence and integrality theorems. Rather than treating each sequence separately, we deduce the entire cluster from a general $p$-adic operator law on unit formal power series over $\mathbb{Z}$.
+
+For any unit series $f(q) \in 1 + q\mathbb{Z}\llbracket q \rrbracket$, let $\theta_q := q \frac{d}{dq}$ denote the Euler differential operator, and define the integer logarithmic-derivative coefficients $c_f(n) := [q^n]\bigl((\theta_q f) f^{-1}\bigr)$ ($n \ge 1$). Write $(X^s; X^s)_\infty := \prod_{k=1}^{\infty} (1 - X^{sk}) \in \mathbb{Z}\llbracket X \rrbracket$ for $s \ge 1$.
+
+\begin{theorem}[Universal $p$-adic Hanna transform and $2$-adic quadrasection law]\label{thm:universal}
+Let $f(q) \in \mathbb{Z}\llbracket q \rrbracket$ satisfy $f(0) = 1$, and write $f(q) = \prod_{k=1}^{\infty} (1 - q^k)^{-b(k)}$ with $b(k) \in \mathbb{Z}$.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item \emph{Universal prime-$p$ integrality and $p$-section:} For every prime $p$, there exists one and only one integer power series $H_p[f](q) \in \mathbb{Z}\llbracket q \rrbracket$ whose image in $\mathbb{Q}\llbracket q \rrbracket$ equals
+  \[
+    \exp\!\left(\sum_{n=1}^{\infty} c_f(n)\, p^{v_p(n)+1}\,\frac{q^n}{n}\right).
+  \]
+  Specifically, $H_p[f](q) = \prod_{k=1}^{\infty} (1 - q^k)^{-E_p(b, k)}$ in $\mathbb{Z}\llbracket q \rrbracket$, where for $k = p^a v$ ($p \nmid v$),
+  \begin{equation}\label{eq:univ-exp}
+    E_p(b, p^a v) := p^{a+1} b(p^a v) + (p - 1)\sum_{j=0}^{a-1} p^j b(p^j v) \in \mathbb{Z},
+  \end{equation}
+  and there exists $M_{p,f}(X) \in 1 + X\mathbb{Z}\llbracket X \rrbracket$ such that $H_p[f](q) = M_{p,f}(q^p)\, f(q)^p$.
+  \item \emph{Universal $2$-adic quadrasection:} At $p = 2$, there exists one and only one series $G_f(X) \in 1 + X\mathbb{Z}\llbracket X \rrbracket$ such that
+  \begin{equation}\label{eq:univ-quad}
+    H_2[f](q) = G_f(q^4)\, f(q)^3\, f(-q).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Resolution of OEIS A161800 and Euler products for A161800--A161802]\label{thm:a161800}
+There exists one and only one series $A(q) = \sum_{n=0}^{\infty} a(n) q^n \in \mathbb{Z}\llbracket q \rrbracket$ satisfying~\eqref{eq:hanna-a161800} in $\mathbb{Q}\llbracket q \rrbracket$, and there exists one and only one series $F(X) \in 1 + X\mathbb{Z}\llbracket X \rrbracket$ such that $A(q) = F(q^4)\theta_3(q)$. Moreover:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item \emph{Infinite Euler products:} In $\mathbb{Z}\llbracket q \rrbracket$ and $\mathbb{Z}\llbracket X \rrbracket$,
+  \[
+    A(q) = \prod_{k=1}^{\infty} (1 - q^k)^{-e_A(k)}, \qquad F(X) = \prod_{k=1}^{\infty} (1 - X^k)^{4(3\cdot 2^{v_2(k)} - 1)},
+  \]
+  where $e_A(k) = 2$ for odd $k$ and $e_A(k) = 3(1 - 2^{v_2(k)})$ for even $k$.
+  \item \emph{Modulo-$4$ vanishing and quadrasections:} For all $n \ge 0$, $a(4n + 2) = a(4n + 3) = 0$, while $Q_0(X) = F(X)\theta_3(X)$ \textup{(}OEIS A161801\textup{)} and $Q_1(X) = F(X)\Theta_2(X)$ \textup{(}OEIS A161802\textup{)}.
+  \item \emph{Unit quadrasection ratio:} Both $Q_0(X)$ and $\theta_3(X)$ are units in $\mathbb{Z}\llbracket X \rrbracket$, and
+  \[
+    Q_1(X)\, Q_0(X)^{-1} = \Theta_2(X)\, \theta_3(X)^{-1} \qquad \text{in } \mathbb{Z}\llbracket X \rrbracket \quad \textup{(}\text{OEIS A127392}\textup{)}.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Parametric $2$-adic equivalence and integrality frontier]\label{thm:param}
+For any sequence $c : \mathbb{N} \to \mathbb{Q}$, let $A_c(q) = \sum_{n=0}^{\infty} a_c(n) q^n \in \mathbb{Q}\llbracket q \rrbracket$ denote the single-valued series
+\[
+  A_c(q) := \exp\!\left(\sum_{n=1}^{\infty} \mathrm{A002129}(n)\, c(v_2(n))\,\frac{q^n}{n}\right),
+\]
+with $Q_{0,c}(X) := \sum_{n=0}^{\infty} a_c(4n) X^n$ and $Q_{1,c}(X) := \sum_{n=0}^{\infty} a_c(4n+1) X^n$.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item \emph{Necessary and sufficient weight conditions:} The series $A_c(q)$ satisfies $a_c(4n + 2) = a_c(4n + 3) = 0$ for all $n \ge 0$ and $Q_{1,c}(X)\theta_3(X) = Q_{0,c}(X)\Theta_2(X)$ if and only if $c(0) = 2$ and $c(1) = 4$ \textup{(}with $c(a) \in \mathbb{Q}$ arbitrary for every $a \ge 2$\textup{)}.
+  \item \emph{Exact $2$-adic integrality criterion:} For an integer sequence $c : \mathbb{N} \to \mathbb{Z}$, $A_c(q)$ lies in the image of $\mathbb{Z}\llbracket q \rrbracket$ if and only if
+  \begin{equation}\label{eq:int-crit}
+    2^a \;\Big|\; \Bigl((3 - 2^{a+1})c(a) - (3 - 2^a)c(a - 1)\Bigr) \qquad \text{for every integer } a \ge 1.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Sister $2$-adic sequence OEIS A161803 and $3$-adic trisection conjectures on OEIS A161804]\label{thm:sisters}
+\leavevmode
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item \emph{OEIS A161803:} Set $S_{\mathrm{sq}}(X) := \sum_{n=0}^{\infty} X^{n^2}$ and $\psi_{\mathrm{obl}}(X) := \psi(X^2) = \sum_{n=0}^{\infty} X^{n(n+1)}$. Then $A_{161803}(x) := H_2[S_{\mathrm{sq}}](x) \in \mathbb{Z}\llbracket x \rrbracket$ satisfies $a_{161803}(4n + 2) = 0$ for all $n \ge 0$ and $a_{161803}(3) = -2$, and its remaining quadrasections $R_r(X) := \sum_{n=0}^{\infty} a_{161803}(4n + r) X^n$ \textup{(}$r \in \{0, 1, 3\}$\textup{)} satisfy in $\mathbb{Z}\llbracket X \rrbracket$:
+  \begin{align}
+    R_3\, S_{\mathrm{sq}}^2 &= -R_1\, \psi_{\mathrm{obl}}^2, \label{eq:a161803-1}\\
+    R_1\bigl(S_{\mathrm{sq}}^4 - X\psi_{\mathrm{obl}}^4\bigr) &= 2 R_0\, S_{\mathrm{sq}}^3\, \psi_{\mathrm{obl}}, \label{eq:a161803-2}\\
+    R_3\bigl(S_{\mathrm{sq}}^4 - X\psi_{\mathrm{obl}}^4\bigr) &= -2 R_0\, S_{\mathrm{sq}}\, \psi_{\mathrm{obl}}^3. \label{eq:a161803-3}
+  \end{align}
+  \item \emph{OEIS A161804:} The series $A_{161804}(q) = H_3[\psi](q) \in \mathbb{Z}\llbracket q \rrbracket$ of~\eqref{eq:hanna-a161804} factors as $M_3(q^3)\,\psi(q)^3$, where $M_3(X) = \prod_{k=1}^{\infty} (1 - X^k)^{-(-1)^{k-1}\cdot 4(3^{v_3(k)+1}-1)} \in 1 + X\mathbb{Z}\llbracket X \rrbracket$. Moreover, $T_0(-q)$ is a unit in $\mathbb{Z}\llbracket q \rrbracket$, $T_1(0) = 3$, and all three of Hanna's recorded trisection conjectures hold in $\mathbb{Z}\llbracket q \rrbracket$:
+  \begin{align}
+    T_1(-q) &= 3\, T_0(-q)\, \frac{(q^6; q^6)_\infty^8}{(q; q)_\infty^2 (q^3; q^3)_\infty^2 (q^4; q^4)_\infty^2 (q^{12}; q^{12})_\infty^2} && \textup{(}\text{via OEIS A132977}\textup{)}, \label{eq:a161804-1}\\
+    T_2(-q) &= 3\, T_0(-q)\, \frac{(q^2; q^2)_\infty^2 (q^3; q^3)_\infty (q^6; q^6)_\infty^2 (q^{12}; q^{12})_\infty}{(q; q)_\infty^3 (q^4; q^4)_\infty^3} && \textup{(}\text{via OEIS A132978}\textup{)}, \label{eq:a161804-2}\\
+    T_2(q) &= T_1(q)\, \frac{(q; q)_\infty (q^6; q^6)_\infty^3}{(q^2; q^2)_\infty (q^3; q^3)_\infty^3} && \textup{(}\text{via OEIS A092848}\textup{)}. \label{eq:a161804-3}
+  \end{align}
+\end{enumerate}
+\end{theorem}
+
+\noindent\textbf{Prior work and formalization context.} Searches across OEIS metadata and \texttt{oeis/\allowbreak oeisdata}~\cite{Hanna161800,Hanna161801,Hanna161803}, the Palomar Formalization Registry, \texttt{Chaloupe\allowbreak Music/\allowbreak lean-\allowbreak proof-\allowbreak index}~\cite{LeanProofIndex26} (supplemented by direct searches of conjecture and formalization repositories), arXiv, Zenodo, DataCite, Crossref, OpenCitations, MathOverflow, MathSE, and Isabelle AFP identified no earlier proof or formalization of the five conjectures recorded by Hanna on OEIS A161800 and A161804 or of the quadrasection relations for A161803 (see Section~\ref{sec:related} for exact query scope and coverage boundaries). By contrast, both the underlying arithmetic-algebraic mechanisms for integrality and the classical theta building blocks belong to established literature: in the ring of big Witt vectors $W(\mathbb{Z}) \cong 1 + q\mathbb{Z}\llbracket q \rrbracket$~\cite{Hesselholt15}, $c_f(n)$ is the $n$-th ghost component of $f$ and $p^{v_p(n)+1}$ is the ghost sequence of $W_p(q) := (1 - q)^{-p}\prod_{j \ge 1}(1 - q^{p^j})^{-(p-1)}$, so the $\mathbb{Z}\llbracket q \rrbracket$-integrality of $H_p[f]$ in Theorem~\ref{thm:universal}(i) reflects ghost-map multiplicativity under Witt multiplication and the dyadic divisibility condition~\eqref{eq:int-crit} specializes the classical Dold--Gauss--Euler congruences~\cite{BGW21} (Remark~\ref{rem:witt}). Within that classical framework, this work contributes the explicit Euler-exponent formula~\eqref{eq:univ-exp} and $K$-section factorizations $M_{p,f}(q^p)f(q)^p$ and $G_f(q^4)f(q)^3 f(-q)$, the rational weight equivalence $c(0)=2, c(1)=4$ in Theorem~\ref{thm:param}(i), the explicit theta and eta-quotient dissections in Theorems~\ref{thm:a161800} and~\ref{thm:sisters}, and their Lean~4 formalization.
+
+Likewise, infinite-product generating functions and divisor-sum logarithmic derivatives go back to Euler~\cite[Cap.~XVI, pp.~253--275; E175]{Euler48}; finite $q$-binomial product expansions go back to Rothe~\cite[Zweyter Theil, Vorrede, pp.~xxix--xxx]{Rothe11} (with $q$-binomial triple-product treatments in Andrews~\cite{Andrews65,Andrews76}, Hirschhorn~\cite{Hirschhorn17}, Sambale~\cite{Sambale23}, and Grinberg~\cite{Grinberg26}); the bilateral triple product and the $q$-series and infinite-product representations of $\theta_2$, $\theta_3$, and $\theta_2/\theta_3$ are due to Jacobi~\cite[Secs.~64--66, pp.~180--188]{Jacobi29} (see also Cayley~\cite{Cayley74} and Fine~\cite[Sec.~34, Eq.~(34.3), p.~84]{Fine88}); the multiplicative properties of $\zeta_1 = \mathrm{A002129}$ were codified by Glaisher~\cite[pp.~4, 8]{Glaisher07}; and the $2$-dissection of $\theta_3(q)$ and the product, $3$-dissection, and cubic identities for $\psi(q)$ are due to Ramanujan~\cite[Ch.~16, Entries~22, 25, and~31, pp.~36--37, 40, 48--51; Ch.~20, Entry~1, pp.~345--350]{Berndt91}. In interactive theorem provers, Mathlib \texttt{v4.36.0}~\cite{Mathlib20} contains complex-analytic \texttt{JacobiTheta} on the upper half-plane and formal-series \texttt{Pentagonal.\allowbreak PowerSeries}, while formal-series or analytic Jacobi triple-product and theta-product identities have been formalized externally in Lean~4 by Lau, Lee, and Ono~\cite{LLO26} (\texttt{AxiomMath/\allowbreak RogersRamanujan}), \texttt{google-\allowbreak deepmind/\allowbreak formal-\allowbreak papers}~\cite{FormalPapers26} (\texttt{Theta\allowbreak Asymptotics.\allowbreak lean}), \texttt{facebook\allowbreak research/\allowbreak atlas-\allowbreak lean}~\cite{AtlasLean26}, Sharma~\cite{Sharma26} (\texttt{raghavs1729/\allowbreak Research-\allowbreak Math}), and \texttt{tomdif/\allowbreak RamanujanLean}~\cite{RamanujanLean26} (alongside formalizations of Jacobi's Euler-product cube identity $(q; q)_\infty^3 = \sum_{n \ge 0} (-1)^n (2n+1) q^{n(n+1)/2}$---distinct from Ramanujan's cubic $\psi$-norm $A_0(X)^3 + X\psi(X^3)^3 = \psi(X)^4/\psi(X^3)$ in Proposition~\ref{prop:rothe}(ii)---in \cite{LLO26,FormalPapers26,RamanujanLean26}, \texttt{primary\allowbreak hosting/\allowbreak brockian-\allowbreak mathematics}~\cite{Brockian26}, and Mizuno~\cite{Mizuno26}), as well as in Isabelle/HOL by Eberl and collaborators~\cite{Eberl23,Eberl24,ELP26} (AFP \texttt{Lambert\_\allowbreak Series} and \texttt{Theta\_\allowbreak Functions}). Our self-contained \texttt{PowerSeries} $\mathbb{Z}$ derivations of those classical theta products in Section~\ref{sec:pillars} are included solely to keep the Lean~4 development free of external repository dependencies, and no priority is claimed for them.
+
+\section{Definitions, topologies, and formal conventions}\label{sec:defs}
+
+Throughout, $\mathbb{N} = \{0, 1, 2, \dots\}$ includes $0$. In \texttt{Challenge.lean} (namespace \texttt{OeisA161800}), all arithmetic sequences are defined without truncated natural subtraction:
+\begin{align*}
+  \texttt{a002129}(n) &:= \sum_{d \in n.\texttt{divisors}} \begin{cases} (d : \mathbb{Z}) & \text{if } d \bmod 2 = 1, \\ -(d : \mathbb{Z}) & \text{if } d \bmod 2 = 0, \end{cases} \\
+  \texttt{a006519}(n) &:= 2^{n.\texttt{factorization}\,2}, \qquad \texttt{a038500}(n) := 3^{n.\texttt{factorization}\,3}.
+\end{align*}
+For $m \in \mathbb{Z}$, either $m \ge 0$ (so $m(m + 1) \ge 0$) or $m \le -1$ (so $m \le -1$ and $m + 1 \le 0$, again giving $m(m + 1) \ge 0$). Consequently $\texttt{oblongExp}(m) := (m(m + 1)).\texttt{toNat} \in \mathbb{N}$ satisfies $(\texttt{oblongExp}(m) : \mathbb{Z}) = m(m + 1)$ for every $m \in \mathbb{Z}$ with zero truncation (\texttt{natCast\_\allowbreak oblongExp}). Here $X$ denotes the formal indeterminate \texttt{PowerSeries.X} of $\mathbb{Z}\llbracket X \rrbracket$: relative to Jacobi's series $\theta_2(X) = \sum_{m \in \mathbb{Z}} X^{(m+1/2)^2} = X^{1/4}\sum_{m \in \mathbb{Z}} X^{m(m+1)}$ in the nome $X$, $\Theta_2(X) = X^{-1/4}\theta_2(X) = \sum_{m \in \mathbb{Z}} X^{m(m+1)}$ clears the fractional prefactor $X^{1/4}$ without rescaling $X$, whereas in the $4$-section identity $\theta_3(q) = \theta_3(q^4) + q\,\Theta_2(q^4)$ and $A(q) = Q_0(q^4) + q\,Q_1(q^4)$ the series $Q_0(X), Q_1(X), \theta_3(X), \Theta_2(X)$ are evaluated at the substituted variable $X = q^4$ (via \texttt{PowerSeries.\allowbreak expand}\;$4$).
+
+To state Hanna's rational-exponential definitions faithfully without presupposing integrality, let $\texttt{toRatPowerSeries} : \mathbb{Z}\llbracket q \rrbracket \to+* \mathbb{Q}\llbracket q \rrbracket$ be the coefficientwise cast, and for $c : \mathbb{N} \to \mathbb{Q}$ define in $\mathbb{Q}\llbracket q \rrbracket$:
+\[
+  L_c(q) = \texttt{ratLogSeries}\; c := \sum_{n=1}^{\infty} \frac{c(n)}{n}\, q^n, \qquad \texttt{ratExpTerm}\; L\; m := \frac{1}{m!}\, L^m \quad (m \in \mathbb{N}).
+\]
+Equipping $\mathbb{Q}$ with its standard metric topology (\texttt{Mathlib.\allowbreak Topology.\allowbreak Instances.\allowbreak Rat}, a Hausdorff $T_2$ space) and $\mathbb{Q}\llbracket q \rrbracket$ with the product topology \texttt{PowerSeries.\allowbreak WithPiTopology}, the predicate $\texttt{IsIntExpOfLogCoeffs}\; c\; A$ asserts $\texttt{HasSum}\;(\texttt{ratExpTerm}\;(L_c))\;(\texttt{toRatPowerSeries}\;A)$. Because $L_c(0) = 0$, $L_c^m$ has order at least $m$, so for each degree $d \in \mathbb{N}$ we have $[q^d](L_c^m) = 0$ for every $m > d$. Thus coefficientwise \texttt{HasSum} reduces at each degree $d$ to a finite sum over $0 \le m \le d$, independent of whether $\mathbb{Q}$ carries the metric or discrete topology.
+
+Similarly, equipping $\mathbb{Z}$ with \texttt{DiscreteTopology} $\mathbb{Z}$ (\texttt{Mathlib.\allowbreak Topology.\allowbreak Instances.\allowbreak Int}), \texttt{HasSum} and \texttt{HasProd} on $\mathbb{Z}\llbracket q \rrbracket$ mean exact coefficientwise stabilization. For every step $s \ge 1$, each factor $1 - X^{s(k+1)}$ itself has constant term~$1$ and $X$-order~$0$, whereas subtracting~$1$ leaves $1 - (1 - X^{s(k+1)}) = X^{s(k+1)}$ (equivalently $(1 - X^{s(k+1)}) - 1 = -X^{s(k+1)}$) with strictly increasing positive $X$-orders $s(k + 1) \to \infty$ (as required by Mathlib's \texttt{multipliable\_\allowbreak one\_\allowbreak add\_\allowbreak of\_\allowbreak tendsto\_\allowbreak order\_\allowbreak atTop\_\allowbreak nhds\_\allowbreak top}). Thus $\texttt{qPochhammerInf}\; s := \prod'_{k \in \mathbb{N}} (1 - X^{s(k+1)})$ is genuinely multipliable in $\mathbb{Z}\llbracket X \rrbracket$ (proved in \texttt{Theta3.\allowbreak lean} via \texttt{PowerSeries.\allowbreak expand} applied to \texttt{hasProd\_\allowbreak one\_\allowbreak sub\_\allowbreak X\_\allowbreak pow}) and never falls back to Mathlib's non-multipliable default value~$1$. Signed Euler factors $(1 - X^k)^{-e}$ ($e \in \mathbb{Z}$) are represented over $\mathbb{Z}\llbracket X \rrbracket$ by \texttt{eulerFactor}\;$k\;e$, using $\bigl(\texttt{invOfUnit}\;(1 - X^k)\;1\bigr)^m$ when $e = m \ge 0$ and $(1 - X^k)^{m+1}$ when $e = -(m + 1) < 0$. In \texttt{commonFactorFExp}\;$k := 4(3 \cdot 2^{v_2(k)} - 1)$, $3 \cdot 2^{v_2(k)} \ge 3 > 1$ prevents natural-number underflow for all $k \in \mathbb{N}$. Finally, in~\eqref{eq:a161804-3}, $T_1(0) = a_{161804}(1) = 3$ is nonzero in the integral domain $\mathbb{Z}\llbracket q \rrbracket$ (invertible in $\mathbb{Q}\llbracket q \rrbracket$ though not in $\mathbb{Z}\llbracket q \rrbracket$), so $T_2(q) = T_1(q)\,\mathrm{A092848}(q)$ expresses Hanna's ratio $T_2(q)/T_1(q) = \mathrm{A092848}(q)$ directly inside $\mathbb{Z}\llbracket q \rrbracket$.
+
+Table~\ref{tab:prefixes} displays $70$ leading coefficients ($0 \le n \le 9$ across seven series) verified by \texttt{verify/\allowbreak check\_\allowbreak a161800.\allowbreak py}, whereas the selected theorem \texttt{hanna\_\allowbreak cluster\_\allowbreak initial\_\allowbreak values} checks $28$ initial values from the three original Hanna series: $a(0), \dots, a(13)$ for A161800, $a_{161803}(0), \dots, a_{161803}(7)$ for A161803, and $a_{161804}(0), \dots, a_{161804}(5)$ for A161804.
+
+\begin{table}[htbp]
+\centering
+\caption{Leading coefficients ($70$ values, $0 \le n \le 9$ across $7$ series) verified by \texttt{verify/check\_a161800.py}; \texttt{hanna\_cluster\_initial\_values} checks $28$ prefix values across A161800 ($0..13$), A161803 ($0..7$), and A161804 ($0..5$).}\label{tab:prefixes}
+{\footnotesize
+\begin{tabular}{@{}rrrrrrrrrrr@{}}
+\toprule
+Series (OEIS) & $n=0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ & $7$ & $8$ & $9$ \\
+\midrule
+$Q_0(X)$ (A161801) & $1$ & $-6$ & $-8$ & $112$ & $-86$ & $-752$ & $1{,}360$ & $1{,}216$ & $-5{,}384$ & $10{,}762$ \\
+$Q_1(X)$ (A161802) & $2$ & $-16$ & $18$ & $176$ & $-544$ & $-160$ & $2{,}834$ & $-5{,}104$ & $3{,}232$ & $18{,}032$ \\
+$F(X) = Q_0/\theta_3$ & $1$ & $-8$ & $8$ & $96$ & $-280$ & $-176$ & $1{,}696$ & $-2{,}368$ & $-88$ & $11{,}288$ \\
+$\Theta_2/\theta_3$ (A127392) & $2$ & $-4$ & $10$ & $-20$ & $36$ & $-64$ & $110$ & $-180$ & $288$ & $-452$ \\
+$A_{161803}(x)$ (A161803) & $1$ & $2$ & $0$ & $-2$ & $6$ & $12$ & $0$ & $-8$ & $24$ & $44$ \\
+$A_{161804}(q)$ (A161804) & $1$ & $3$ & $3$ & $12$ & $30$ & $27$ & $66$ & $141$ & $111$ & $255$ \\
+$M_3(X)$ ($M_3(q^3) = A_{161804}/\psi^3$) & $1$ & $8$ & $28$ & $88$ & $318$ & $896$ & $2{,}156$ & $5{,}744$ & $13{,}861$ & $29{,}048$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Algebraic pillars: universal integrality, \texorpdfstring{$K$-sections}{K-sections}, and bilateral Rothe}\label{sec:pillars}
+
+Figure~\ref{fig:architecture} illustrates how the Lean~4 modules assemble Theorems~\ref{thm:universal}--\ref{thm:sisters}. In \texttt{Theta3.\allowbreak lean}, the base-series dissections ($\theta_3, S_{\mathrm{sq}}$ modulo~$4$ and $\psi$ modulo~$3$) are proved by splitting summation indices, alongside $(p, s)$ bilateral Rothe products and the $\mathbb{Z}[\omega]$ cubic $\psi$-norm. In \texttt{Exp\allowbreak Euler.\allowbreak lean}, the formal exponential ODE bridge and recursive Euler-exponent extraction combine with the generic $K$-section lemma \texttt{unitLogDerivCoeffR\_\allowbreak eq\_\allowbreak off\_\allowbreak dvd\_\allowbreak iff\_\allowbreak existsUnique\_\allowbreak expand\_\allowbreak mul} (under \texttt{[CommRing R]} \texttt{[HasUniqueDiv R]} and $A(0) = B(0) = 1$) to prove the two universal laws (Theorem~\ref{thm:universal}) and the $2$-adic integrality criterion (Theorem~\ref{thm:param}(ii)), while also supplying sufficiency in Theorem~\ref{thm:param}(i). By contrast, the specific $A(q) = F(q^4)\theta_3(q)$ and $A_{161804}(q) = M_3(q^3)\psi(q)^3$ factorizations compare logarithmic derivatives directly across all degrees $n \ge 1$, and \texttt{Audit.\allowbreak lean} independently proves the ODE coefficient-recursion checks from \texttt{Defs.\allowbreak lean} alone.
+
+\begin{figure}[htbp]
+\centering
+{\footnotesize
+\begin{tikzpicture}[
+  box/.style={draw, thick, rounded corners=3pt, align=center, text width=6.6cm, inner xsep=5pt, inner ysep=4.5pt},
+  widebox/.style={draw, thick, rounded corners=3pt, align=center, text width=14.1cm, inner xsep=5pt, inner ysep=4.5pt},
+  arr/.style={-{Stealth[length=2.1mm]}, thick}
+]
+  \node[box, fill=blue!6] (exp) at (-3.75, 2.75)
+    {Formal \texttt{exp}, $E_p$ \& $K$-section (\texttt{ExpEuler.lean})\\[1pt]\texttt{[CommRing R] [HasUniqueDiv R]}, $A(0)=B(0)=1$;\\proves \#1, \#8, \#12 ($H_p[f]$), \#13 ($H_2[f]$), $F, M_3$};
+  \node[box, fill=orange!9] (rothe) at (3.75, 2.75)
+    {Index splits, Rothe \& $\mathbb{Z}[\omega]$ norm (\texttt{Theta3.lean})\\[1pt]$\theta_3, S_{\mathrm{sq}}$ mod $4$, $\psi$ mod $3$ index splits;\\$\psi, \theta_3, A_0$ products; $A_0^3 + X\psi(X^3)^3 = \psi^4/\psi(X^3)$};
+
+  \node[widebox, fill=yellow!12] (quad) at (0, 0.85)
+    {Cluster dissections \& parametric equivalence (\texttt{Quadrasection.lean}, \#2--\#7, \#9--\#11)\\[1pt]Base $\exists!$ \& $\exp$ bridges (\#2); direct $\theta_q$ comparison for $A = F(q^4)\theta_3$ (\#3--\#6) \& $M_3(q^3)\psi^3$ (\#10--\#11);\\$K$-section sufficiency in \#7 ($c(0)=2, c(1)=4$); \#13 + $S_{\mathrm{sq}}$ split for A161803 (\#9)};
+
+  \node[box, fill=purple!7] (audit) at (-3.75, -1.05)
+    {Standalone ODE recursion (\texttt{Audit.lean})\\[1pt]Imports \texttt{Defs.lean} only; computable \texttt{odeRatCoeff}\\locks \texttt{hanna\_cluster\_initial\_values\_of\_ode}};
+  \node[box, fill=green!9] (sol) at (3.75, -1.05)
+    {Comparator target export (\texttt{Solution.lean})\\[1pt]Re-exports \#1--\#13 (\texttt{ExpEuler} + \texttt{Quadrasection})\\and proves \#14 ($28$ prefix values via \texttt{Audit.lean})};
+
+  \draw[arr] (exp.south) -- (-3.75, 1.63);
+  \draw[arr] (rothe.south) -- (3.75, 1.63);
+  \draw[arr] (3.75, 0.07) -- (sol.north);
+  \draw[arr] (audit.east) -- (sol.west);
+\end{tikzpicture}}
+\caption{\raggedright Lean~4 module dependency architecture: in \texttt{ExpEuler.lean}, the generic $K$-section equivalence (Lemma~\ref{lem:ksection}) assumes \texttt{[CommRing R]}, \texttt{[HasUniqueDiv R]}, $K \neq 0$, and normalized unit constant terms $A(0) = B(0) = 1$ (giving $F(0) = 1$), proving universal laws \#12--\#13 and sufficiency in \#7, while \texttt{Audit.lean} independently verifies the rational-ODE prefix recurrences from \texttt{Defs.lean}.}\label{fig:architecture}
+\end{figure}
+
+\begin{lemma}[Formal exponential differential characterization and unit Euler extraction]\label{lem:exp-bridge}
+\leavevmode
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item Let $L \in \mathbb{Q}\llbracket q \rrbracket$ satisfy $L(0) = 0$, and let $E_{\mathrm{subst}} := (\exp_{\mathbb{Q}}) \circ L \in \mathbb{Q}\llbracket q \rrbracket$ denote formal power series substitution into $\exp_{\mathbb{Q}}(T) = \sum_{m=0}^{\infty} T^m / m!$. For any $E \in \mathbb{Q}\llbracket q \rrbracket$, the following are equivalent:
+  \[
+    \textup{(a) } \texttt{HasSum}\;(\texttt{ratExpTerm}\;L)\;E; \qquad \textup{(b) } E = E_{\mathrm{subst}}; \qquad \textup{(c) } E(0) = 1 \text{ and } \theta_q E = (\theta_q L)\,E.
+  \]
+  \item Every unit series $f \in 1 + q\mathbb{Z}\llbracket q \rrbracket$ admits an infinite product representation $f(q) = \prod'_{k \in \mathbb{N}} \texttt{eulerFactor}\;(k+1)\;(b(k+1))$ in $\mathbb{Z}\llbracket q \rrbracket$ with $b : \mathbb{N} \to \mathbb{Z}$ determined recursively, and its logarithmic derivative satisfies
+  \begin{equation}\label{eq:lambert-cf}
+    c_f(n) = [q^n]\bigl((\theta_q f) f^{-1}\bigr) = \sum_{d \mid n} d\,b(d) \qquad (n \ge 1).
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(i), since $L(0) = 0$ gives $[q^d](L^m) = 0$ for all $m > d$, Mathlib's substitution coefficient formula gives $[q^d] E_{\mathrm{subst}} = \sum_{m=0}^{d} (m!)^{-1} [q^d](L^m)$, which equals the coefficientwise \texttt{HasSum} limit at every degree $d$, proving $\textup{(a)} \iff \textup{(b)}$. By the formal chain rule (\texttt{derivative\_\allowbreak subst}) and $\frac{d}{dT}\exp_{\mathbb{Q}}(T) = \exp_{\mathbb{Q}}(T)$, $E_{\mathrm{subst}}$ satisfies $E_{\mathrm{subst}}(0) = 1$ and $\theta_q E_{\mathrm{subst}} = (\theta_q L) E_{\mathrm{subst}}$. Conversely, if $E(0) = 1$ and $\theta_q E = (\theta_q L) E$, then for every $n \ge 1$, $n\,[q^n] E = \sum_{j=1}^{n} ([q^j]\theta_q L)\,[q^{n-j}] E$; dividing by $n \neq 0$ in $\mathbb{Q}$ determines $[q^n] E$ by strong induction on $n$, forcing $E = E_{\mathrm{subst}}$.
+
+For~(ii), set $g_0 := f$, and for $k \ge 0$ define $b(k+1) := [q^{k+1}] g_k$ and $g_{k+1} := g_k \cdot \texttt{eulerFactor}\;(k+1)\;(-b(k+1))$. Since $\texttt{eulerFactor}\;(k+1)\;(-b(k+1)) \equiv 1 - b(k+1) q^{k+1} \pmod{q^{k+2}}$, induction on $k$ gives $g_k(0) = 1$ and $[q^i] g_k = 0$ for $1 \le i \le k$. Inverting the finite prefix product shows that $f$ agrees modulo $q^{N+1}$ with $\prod_{k=1}^{N} \texttt{eulerFactor}\;k\;(b(k))$, establishing \texttt{HasProd} in $\mathbb{Z}\llbracket q \rrbracket$. Applying the logarithmic derivative $\varphi(h) := (\theta_q h) h^{-1}$ (which converts products of units into sums via Leibniz's rule) to $(1 - q^d)^{-b(d)}$ gives $\varphi\bigl((1 - q^d)^{-b(d)}\bigr) = b(d) d q^d (1 - q^d)^{-1} = \sum_{m=1}^{\infty} d\,b(d)\, q^{dm}$. Summing over $1 \le d \le n$ modulo $q^{n+1}$ yields~\eqref{eq:lambert-cf}.
+\end{proof}
+
+\begin{lemma}[Master $K$-section $\theta_q$-divisibility equivalence]\label{lem:ksection}
+Let $R$ be a commutative ring with no nonzero $\mathbb{N}$-torsion \textup{(}\texttt{[CommRing R] [HasUniqueDiv R]} in Mathlib, i.e., $n \cdot r = 0 \implies r = 0$ for $n \ge 1$ and $r \in R$, such as $R = \mathbb{Z}$ or $R = \mathbb{Q}$\textup{)}, let $K \ge 1$, and let $A, B \in 1 + q R\llbracket q \rrbracket$ \textup{(}so $A(0) = B(0) = 1$\textup{)} satisfy $\theta_q A = C_A A$ and $\theta_q B = C_B B$ with $C_A(0) = C_B(0) = 0$. Then the following are equivalent:
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2.2em]
+  \item $[q^n] C_A = [q^n] C_B$ for every integer $n \ge 1$ such that $K \nmid n$;
+  \item there exists one and only one series $F(X) \in 1 + X R\llbracket X \rrbracket$ such that $A(q) = F(q^K)\,B(q)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Since $B(0) = 1$, $B$ is a unit in $R\llbracket q \rrbracket$; put $G := A B^{-1} \in 1 + q R\llbracket q \rrbracket$. By Leibniz's rule on $A = G B$, $\theta_q A = (\theta_q G) B + G (\theta_q B) = (\theta_q G + C_B G) B$, while $\theta_q A = C_A G B$. Multiplying by $B^{-1}$ gives $\theta_q G = (C_A - C_B) G$, which at degree $n \ge 1$ reads
+\begin{equation}\label{eq:g-rec}
+  n \cdot [q^n] G = \sum_{j=1}^{n} \bigl([q^j] C_A - [q^j] C_B\bigr)\, [q^{n-j}] G.
+\end{equation}
+Assume~(a). We prove by strong induction on $n \ge 1$ that $K \nmid n \implies [q^n] G = 0$. Fix $n \ge 1$ with $K \nmid n$, and consider any $1 \le j \le n$ in~\eqref{eq:g-rec}. If $K \mid (n - j)$, then $K \nmid j$ (otherwise $K \mid n$), so $[q^j] C_A - [q^j] C_B = 0$ by~(a). If $K \nmid (n - j)$, then $n - j \ge 1$ (since $K \mid 0$) and $n - j < n$, so $[q^{n-j}] G = 0$ by the induction hypothesis. Thus every summand in~\eqref{eq:g-rec} vanishes, leaving $n \cdot [q^n] G = 0$, whence $[q^n] G = 0$ by torsion-freeness. Setting $F(X) := \sum_{m=0}^{\infty} ([q^{Km}] G) X^m$ gives $F(0) = G(0) = 1$ and $F(q^K) = G(q)$, so $A(q) = F(q^K) B(q)$; any $F'$ with $F'(q^K) B(q) = A(q)$ satisfies $F'(q^K) = G(q) = F(q^K)$, hence $F' = F$.
+
+Conversely, assume~(b), so $G(q) = F(q^K)$. By the chain rule for \texttt{expand}, $\theta_q\bigl(F(q^K)\bigr) = K\,(\theta_X F)(q^K)$ is supported on degrees divisible by $K$, and $G^{-1}(q) = F^{-1}(q^K)$ is likewise supported on multiples of $K$. Since $R\llbracket X^K \rrbracket$ is closed under multiplication, $C_A - C_B = (\theta_q G) G^{-1}$ has zero coefficient at every degree $n$ with $K \nmid n$, proving~(a).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:universal}]
+Let $f(q) = \prod_{k=1}^{\infty} (1 - q^k)^{-b(k)} \in 1 + q\mathbb{Z}\llbracket q \rrbracket$ as in Lemma~\ref{lem:exp-bridge}(ii). Fix a prime $p$, and define $E_p(b, k) \in \mathbb{Z}$ by~\eqref{eq:univ-exp} for $k = p^a v$ ($a = v_p(k)$, $p \nmid v$). We verify by induction on $a \ge 0$ the telescoping identity
+\begin{equation}\label{eq:p-telescope}
+  \sum_{i=0}^{a} p^i E_p(b, p^i v) = p^{a+1} \sum_{j=0}^{a} p^j b(p^j v).
+\end{equation}
+At $a = 0$, both sides equal $p\,b(v)$. Assuming~\eqref{eq:p-telescope} at $a$, adding $p^{a+1} E_p(b, p^{a+1} v)$ gives
+\[
+  p^{a+1} S_a + p^{a+1}\bigl(p^{a+2} b(p^{a+1} v) + (p - 1) S_a\bigr) = p^{a+2}\bigl(S_a + p^{a+1} b(p^{a+1} v)\bigr) = p^{a+2} S_{a+1},
+\]
+where $S_a := \sum_{j=0}^{a} p^j b(p^j v)$, completing the induction. Now form the integer Euler product $H_{\mathrm{prod}}(q) := \prod'_{k \in \mathbb{N}} \texttt{eulerFactor}\;(k+1)\;(E_p(b, k+1)) \in 1 + q\mathbb{Z}\llbracket q \rrbracket$. For any $n \ge 1$, write $n = p^a u$ with $a = v_p(n)$ and $p \nmid u$. Every divisor $d \mid n$ decomposes in one way as $d = p^i v$ with $0 \le i \le a$ and $v \mid u$ ($p \nmid v$), so Lemma~\ref{lem:exp-bridge}(ii) and~\eqref{eq:p-telescope} yield
+\[
+  c_{H_{\mathrm{prod}}}(n) = \sum_{v \mid u} v \sum_{i=0}^{a} p^i E_p(b, p^i v) = p^{a+1} \sum_{v \mid u} \sum_{j=0}^{a} (p^j v)\, b(p^j v) = c_f(n)\, p^{v_p(n)+1}.
+\]
+Mapping $\theta_q H_{\mathrm{prod}} = (\sum_{n \ge 1} c_f(n) p^{v_p(n)+1} q^n) H_{\mathrm{prod}}$ to $\mathbb{Q}\llbracket q \rrbracket$ and applying Lemma~\ref{lem:exp-bridge}(i) (together with injectivity of $\mathbb{Z}\llbracket q \rrbracket \to \mathbb{Q}\llbracket q \rrbracket$) proves single-valued existence of $H_p[f] = H_{\mathrm{prod}} \in \mathbb{Z}\llbracket q \rrbracket$. Moreover, $B(q) := f(q)^p$ has logarithmic-derivative coefficients $p\,c_f(n)$. Whenever $p \nmid n$, we have $v_p(n) = 0$, so $c_f(n) p^{v_p(n)+1} = p\,c_f(n)$; Lemma~\ref{lem:ksection} with $K = p$ over $R = \mathbb{Z}$ gives $H_p[f](q) = M_{p,f}(q^p) f(q)^p$, proving~(i).
+
+For~(ii), take $p = 2$ and set $B_2(q) := f(q)^3 f(-q) \in 1 + q\mathbb{Z}\llbracket q \rrbracket$. Since $\theta_q(f(-q))$ has $n$-th coefficient $(-1)^n [q^n](\theta_q f)$, the logarithmic derivative of $f(-q)$ has $n$-th coefficient $(-1)^n c_f(n)$, so
+\[
+  c_{B_2}(n) = \bigl(3 + (-1)^n\bigr)\, c_f(n) = \begin{cases} 2\,c_f(n) & \text{if } n \text{ is odd } (v_2(n) = 0), \\ 4\,c_f(n) & \text{if } n \text{ is even } (v_2(n) \ge 1). \end{cases}
+\]
+Whenever $4 \nmid n$, either $v_2(n) = 0$ or $v_2(n) = 1$; in both cases $2^{v_2(n)+1} = 3 + (-1)^n$, so $c_{H_2[f]}(n) = c_{B_2}(n)$ for all $n \ge 1$ with $4 \nmid n$. Applying Lemma~\ref{lem:ksection} with $K = 4$ over $R = \mathbb{Z}$ yields~\eqref{eq:univ-quad}.
+\end{proof}
+
+\begin{remark}[Big-Witt ghost multiplicativity and Dold congruences]\label{rem:witt}
+Under the classical isomorphism identifying the ring of big Witt vectors $W(\mathbb{Z})$ with $1 + q\mathbb{Z}\llbracket q \rrbracket$ via $f(q) = \prod_{k \ge 1}(1 - q^k)^{-b(k)}$~\cite{Hesselholt15}, the logarithmic-derivative sequence $n \mapsto c_f(n) = \sum_{d \mid n} d\,b(d)$ is the ghost map, which sends Witt multiplication $*_W$ to pointwise multiplication of sequences, and an integer sequence $(c(n))_{n \ge 1}$ lies in the image of $1 + q\mathbb{Z}\llbracket q \rrbracket$ if and only if it satisfies the Dold congruences $\sum_{d \mid n} \mu(n/d)\,c(d) \equiv 0 \pmod{n}$ for all $n \ge 1$~\cite{BGW21}. Because the prime-power weight $p^{v_p(n)+1}$ is itself the ghost sequence of $W_p(q) := (1 - q)^{-p}\prod_{j=1}^{\infty}(1 - q^{p^j})^{-(p-1)} \in 1 + q\mathbb{Z}\llbracket q \rrbracket$ (with $W_2(q) = P(q)/(1 - q)$ equal to OEIS A000123 and $W_3(q)$ equal to OEIS A161809), the integrality assertion $H_p[f] = f *_W W_p \in \mathbb{Z}\llbracket q \rrbracket$ is an instance of Witt multiplication, and the dyadic divisibility criterion~\eqref{eq:int-crit} is the specialization of the Dold congruences to $n \mapsto \mathrm{A002129}(n)\,c(v_2(n))$ along $2$-powers. Equation~\eqref{eq:univ-exp} makes the Witt-product Euler exponents explicit over $\mathbb{Z}\llbracket q \rrbracket$ without importing Witt-vector machinery, while Lemma~\ref{lem:ksection} supplies the sectioning factorizations $M_{p,f}(q^p)f(q)^p$ and $G_f(q^4)f(q)^3 f(-q)$.
+\end{remark}
+
+Next we establish the self-contained \texttt{PowerSeries} $\mathbb{Z}$ proofs of the three classical Jacobi triple-product specializations~\cite{Rothe11,Jacobi29} and Ramanujan's cubic $\psi$-identity~\cite{Berndt91} required for OEIS A161800--A161804.
+
+\begin{proposition}[Unified $(p, s)$ bilateral Rothe specialization and cubic $\psi$-norm; classical~\cite{Rothe11,Jacobi29,Berndt91}]\label{prop:rothe}
+Define $A_0(X) := \sum_{m \in \mathbb{Z}} X^{m(3m-1)/2} \in \mathbb{Z}\llbracket X \rrbracket$. In $\mathbb{Z}\llbracket X \rrbracket$, the following identities hold:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item \emph{Jacobi product specializations:} $\Theta_2(X) = 2\psi(X^2)$, $c_\psi(n) = \mathrm{A002129}(n)$ for all $n \ge 1$, and
+  \begin{equation}\label{eq:three-prods}
+    \psi(X) = \frac{(X^2; X^2)_\infty^2}{(X; X)_\infty}, \quad
+    \theta_3(X) = \frac{(X^2; X^2)_\infty^5}{(X; X)_\infty^2 (X^4; X^4)_\infty^2}, \quad
+    A_0(X) = \frac{(X^2; X^2)_\infty (X^3; X^3)_\infty^2}{(X; X)_\infty (X^6; X^6)_\infty}.
+  \end{equation}
+  \item \emph{Trisection and cubic $\psi$-norm:} $\psi(q) = A_0(q^3) + q\,\psi(q^9)$, and in $\mathbb{Z}\llbracket X \rrbracket$,
+  \begin{equation}\label{eq:cubic-psi}
+    A_0(X)^3 + X\,\psi(X^3)^3 = \frac{(X^2; X^2)_\infty^8 (X^3; X^3)_\infty}{(X; X)_\infty^4 (X^6; X^6)_\infty^2} = \psi(X)^4\, \psi(X^3)^{-1}.
+  \end{equation}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For~(i), let $p \ge 1$ and $0 \le s \le p$ be integers, and work in $\mathbb{Z}\llbracket X \rrbracket$ with Gaussian $q$-binomials $\genfrac{[}{]}{0pt}{}{2M}{k}_Q$ and finite Pochhammer products $(Q; Q)_n := \prod_{j=1}^{n} (1 - Q^j)$ at $Q = X^p$. Rothe's finite polynomial identity~\cite[Zweyter Theil, Vorrede, pp.~xxix--xxx]{Rothe11}
+\[
+  \prod_{i=0}^{2M-1} (a - Q^i) = \sum_{k=0}^{2M} (-1)^{2M-k} Q^{(2M-k)(2M-k-1)/2} \genfrac{[}{]}{0pt}{}{2M}{k}_Q a^k
+\]
+evaluated at $a = -X^{pM - s}$ splits on the left into $i = M - j$ and $i = M - 1 + j$ ($1 \le j \le M$), factoring out $X^{E_{p,s}(M)}$ where $E_{p,s}(M) := p M(M - 1)/2 + M(pM - s)$ and leaving $\prod_{j=1}^{M} (1 + X^{pj - s})(1 + X^{pj - (p - s)})$. On the right, writing $m = k - M \in [-M, M]$ gives $(-1)^{2M-k}(-1)^k = 1$ and
+\[
+  \frac{p(M - m)(M - m - 1)}{2} + (pM - s)(M + m) = E_{p,s}(M) + \frac{p m(m + 1)}{2} - s m.
+\]
+Canceling $X^{E_{p,s}(M)}$ in $\mathbb{Z}\llbracket X \rrbracket$ and multiplying both sides by $(X^p; X^p)_M = \prod_{j=1}^{M} (1 - X^{pj})$ clears denominators via $(Q; Q)_k (Q; Q)_{2M-k} \genfrac{[}{]}{0pt}{}{2M}{k}_Q = (Q; Q)_{2M}$:
+\[
+  (X^p; X^p)_M \genfrac{[}{]}{0pt}{}{2M}{k}_{X^p} = \biggl(\prod_{r=\min(k, 2M-k)+1}^{M} (1 - X^{pr})\biggr) \biggl(\prod_{r=\max(k, 2M-k)+1}^{2M} (1 - X^{pr})\biggr).
+\]
+For every factor $1 - X^{pr}$ above, $r \ge M - |m| + 1$, and $(p m(m + 1)/2 - s m) + p(M - |m| + 1) \ge p M$ since $0 \le s \le p$. Hence for every fixed degree $d < p M$, all residual factors contribute $1$ at $X^d$ and the bilateral sum stabilizes to $\sum_{m \in \mathbb{Z}} X^{(pm(m+1)/2 - sm)}$:
+\begin{itemize}[leftmargin=2.0em]
+  \item At $(p, s) = (1, 0)$: pairing $m \ge 0$ with $-1 - m$ gives $\sum_{m \in \mathbb{Z}} X^{m(m+1)/2} = 2\psi(X)$ on the sum side and $2\prod_{j \ge 1} (1 - X^j)(1 + X^j)^2 = 2(X^2; X^2)_\infty^2 / (X; X)_\infty$ on the product side, where $(1 + X^j) = (1 - X^{2j})/(1 - X^j)$. Substituting $X \mapsto X^2$ yields $\Theta_2(X) = 2\psi(X^2)$, and applying Lemma~\ref{lem:exp-bridge}(ii) to $\psi(X) = \prod_{k \ge 1}(1 - X^{2k-1})^{-1}(1 - X^{2k})$ gives $b_\psi(k) = (-1)^{k-1}$ and hence $c_\psi(n) = \sum_{d \mid n} (-1)^{d-1} d = \mathrm{A002129}(n)$.
+  \item At $(p, s) = (2, 1)$: $m(m + 1) - m = m^2$, giving $\theta_3(X) = \prod_{j \ge 1} (1 - X^{2j})(1 + X^{2j-1})^2$. Rewriting $\prod_{j \ge 1}(1 + X^{2j-1}) = \prod_{k \ge 1}(1 + X^k)/(1 + X^{2k}) = (X^2; X^2)_\infty^2 / \bigl((X; X)_\infty (X^4; X^4)_\infty\bigr)$ yields the middle formula of~\eqref{eq:three-prods}.
+  \item At $(p, s) = (3, 2)$: $(3m(m + 1) - 4m)/2 = m(3m - 1)/2$, giving
+  \[
+    A_0(X) = \prod_{j=1}^{\infty} (1 - X^{3j})(1 + X^{3j-2})(1 + X^{3j-1}) = (X^3; X^3)_\infty\, \frac{(X^2; X^2)_\infty}{(X; X)_\infty}\, \frac{(X^3; X^3)_\infty}{(X^6; X^6)_\infty},
+  \]
+  proving~\eqref{eq:three-prods}.
+\end{itemize}
+
+For~(ii), partitioning $n \in \mathbb{N}$ modulo~$3$ in $\psi(q) = \sum_{n \ge 0} q^{n(n+1)/2}$ gives $n(n+1)/2 = 3 k(3k + 1)/2 = 3(-k)(3(-k) - 1)/2$ for $n = 3k$, $3(k+1)(3(k+1) - 1)/2$ for $n = 3k + 2$, and $9 k(k + 1)/2 + 1$ for $n = 3k + 1$. Since $k \mapsto -k$ ($k \ge 0$) and $k \mapsto k + 1$ ($k \ge 0$) partition $\mathbb{Z}$, $\psi(q) = A_0(q^3) + q\,\psi(q^9)$.
+
+To prove~\eqref{eq:cubic-psi} purely algebraically, adjoin $\omega$ via the Eisenstein ring $\mathbb{Z}[\omega] := \mathbb{Z} \oplus \mathbb{Z}\omega$ ($\omega^2 = -1 - \omega$), and evaluate the cubic norm $N_3(H)(q) := H(q)\,H(\omega q)\,H(\omega^2 q)$ in $\mathbb{Z}[\omega]\llbracket q \rrbracket$. Using $(u + v)(u + \omega v)(u + \omega^2 v) = u^3 + v^3$ on $\psi(q) = A_0(q^3) + q\,\psi(q^9)$ gives
+\[
+  N_3(\psi)(q) = A_0(q^3)^3 + q^3\,\psi(q^9)^3.
+\]
+On the product side, $(1 - y)(1 - \omega y)(1 - \omega^2 y) = 1 - y^3$. For $s \in \{1, 2\}$, splitting $k \ge 1$ into $3 \mid k$ ($k = 3m$, where $\omega^{sk} = 1$ gives $(1 - q^{3sm})^3$) and $3 \nmid k$ (where $\{1, \omega^{sk}, \omega^{2sk}\} = \{1, \omega, \omega^2\}$ gives $1 - q^{3sk}$) yields
+\[
+  N_3\bigl((q^s; q^s)_\infty\bigr) = \prod_{m=1}^{\infty} (1 - q^{3sm})^3 \prod_{3 \nmid k} (1 - q^{3sk}) = \frac{(q^{3s}; q^{3s})_\infty^4}{(q^{9s}; q^{9s})_\infty}.
+\]
+Substituting $q^3 = X$ into $N_3(\psi) = N_3\bigl((q^2; q^2)_\infty\bigr)^2 \, N_3\bigl((q; q)_\infty\bigr)^{-1}$ inside $\mathbb{Z}\llbracket X \rrbracket \hookrightarrow \mathbb{Z}[\omega]\llbracket q \rrbracket$ gives
+\[
+  A_0(X)^3 + X\,\psi(X^3)^3 = \left(\frac{(X^2; X^2)_\infty^4}{(X^6; X^6)_\infty}\right)^{\!2} \left(\frac{(X; X)_\infty^4}{(X^3; X^3)_\infty}\right)^{\!-1} = \frac{(X^2; X^2)_\infty^8 (X^3; X^3)_\infty}{(X; X)_\infty^4 (X^6; X^6)_\infty^2} = \frac{\psi(X)^4}{\psi(X^3)}. \qedhere
+\]
+\end{proof}
+
+\section{Resolution of OEIS A161800, parametric frontier, and sister entries}\label{sec:cluster}
+
+We record the $2$-adic evaluation of $\mathrm{A002129}$ and the logarithmic derivative of $\theta_3$. Writing any $n \ge 1$ in canonical form $n = 2^a m$ ($a = v_2(n)$, $m$ odd), the divisors of $n$ are $2^j d$ ($0 \le j \le a$, $d \mid m$ odd), so
+\begin{equation}\label{eq:a002129-2adic}
+  \mathrm{A002129}(2^a m) = \biggl(1 - \sum_{j=1}^{a} 2^j\biggr)\sum_{d \mid m} d = \bigl(3 - 2^{a+1}\bigr)\,\sigma_1(m).
+\end{equation}
+Meanwhile, applying Lemma~\ref{lem:exp-bridge}(ii) to $\theta_3(q) = (q^2; q^2)_\infty^5 (q; q)_\infty^{-2} (q^4; q^4)_\infty^{-2}$ from~\eqref{eq:three-prods} gives
+\begin{equation}\label{eq:theta3-log}
+\begin{aligned}
+  c_{\theta_3}(n) &= 2\,\sigma_1(n) - 10\,\sigma_1(n/2)\,[2 \mid n] + 8\,\sigma_1(n/4)\,[4 \mid n] \\
+  &= \begin{cases}
+    2\,\sigma_1(m) & \text{if } n = m \text{ is odd}, \\
+    -4\,\sigma_1(m) & \text{if } n = 2m \; (m \text{ odd}), \\
+    -8\cdot 2^{a-2}\,\sigma_1(m) & \text{if } n = 2^a m \; (a \ge 2,\; m \text{ odd}).
+  \end{cases}
+\end{aligned}
+\end{equation}
+
+\begin{proof}[Proof of Theorem~\ref{thm:a161800}]
+Since $c_\psi(n) = \mathrm{A002129}(n)$ by Proposition~\ref{prop:rothe}(i), Hanna's series~\eqref{eq:hanna-a161800} is $A(q) = H_2[\psi](q)$. Theorem~\ref{thm:universal}(i) with $p = 2$ and $b_\psi(k) = (-1)^{k-1}$ gives $A(q) \in \mathbb{Z}\llbracket q \rrbracket$ and $A(q) = \prod_{k \ge 1} (1 - q^k)^{-e_A(k)}$, where for odd $v$ we have $e_A(v) = E_2(b_\psi, v) = 2$ and, for $a \ge 1$,
+\[
+  e_A(2^a v) = E_2(b_\psi, 2^a v) = -2^{a+1} + 1 - \sum_{j=1}^{a-1} 2^j = -2^{a+1} + 1 - (2^a - 2) = 3(1 - 2^a).
+\]
+Comparing $c_A(2^a m) = 2^{a+1}(3 - 2^{a+1})\sigma_1(m)$ from~\eqref{eq:a002129-2adic} with~\eqref{eq:theta3-log} gives $c_A(m) = 2\sigma_1(m) = c_{\theta_3}(m)$ at $a = 0$ and $c_A(2m) = -4\sigma_1(m) = c_{\theta_3}(2m)$ at $a = 1$, so $c_A(n) = c_{\theta_3}(n)$ whenever $4 \nmid n$. For $n = 4k$ with $k = 2^b m$ ($b \ge 0$, $m$ odd, so $a = b + 2$),
+\[
+  c_A(4k) - c_{\theta_3}(4k) = \bigl(2^{b+3}(3 - 2^{b+3}) + 8 \cdot 2^b\bigr)\,\sigma_1(m) = -32\cdot 2^b(2^{b+1} - 1)\,\sigma_1(m).
+\]
+Define $F_{\mathrm{prod}}(X) := \prod_{k=1}^{\infty} (1 - X^k)^{p_F(k)} \in 1 + X\mathbb{Z}\llbracket X \rrbracket$ with $p_F(k) := 4(3 \cdot 2^{v_2(k)} - 1) > 0$. Writing $k = 2^b m$ ($m$ odd) and telescoping over $0 \le j \le b$,
+\[
+  -\sum_{j=0}^{b} 2^j p_F(2^j m) = -4\sum_{j=0}^{b} (3 \cdot 4^j - 2^j) = -4\bigl((4^{b+1} - 1) - (2^{b+1} - 1)\bigr) = -8 \cdot 2^b(2^{b+1} - 1).
+\]
+Hence $c_{F_{\mathrm{prod}}}(k) = -8 \cdot 2^b(2^{b+1} - 1)\sigma_1(m)$, so $\theta_q\bigl(F_{\mathrm{prod}}(q^4)\bigr) F_{\mathrm{prod}}(q^4)^{-1}$ has coefficient $4\,c_{F_{\mathrm{prod}}}(k) = c_A(4k) - c_{\theta_3}(4k)$ at $q^{4k}$ and $0$ off multiples of $4$. Direct comparison of logarithmic derivatives across all degrees $n \ge 1$ with constant term~$1$ (\texttt{eq\_\allowbreak of\_\allowbreak unitLogDerivCoeff\_\allowbreak eq} in \texttt{Quadrasection.\allowbreak lean}) therefore proves $A(q) = F(q^4)\theta_3(q)$ with $F = F_{\mathrm{prod}}$ (determined without ambiguity by \texttt{HasProd.unique} and $\theta_3$'s unit invertibility).
+
+Splitting summation indices $m \in \mathbb{Z}$ into $2r$ and $2r + 1$ in $\theta_3(q) = \sum_{m \in \mathbb{Z}} q^{m^2}$ (proved in \texttt{Theta3.\allowbreak lean} via $S_{\mathrm{sq}}(q) = S_{\mathrm{sq}}(q^4) + q\,\psi_{\mathrm{obl}}(q^4)$) yields $(2r)^2 = 4r^2$ and $(2r + 1)^2 = 4r(r + 1) + 1$, whence $\theta_3(q) = \theta_3(q^4) + q\,\Theta_2(q^4)$ and therefore
+\[
+  A(q) = F(q^4)\,\theta_3(q^4) + q\,F(q^4)\,\Theta_2(q^4).
+\]
+Extracting arithmetic progressions modulo~$4$ immediately gives $a(4n + 2) = a(4n + 3) = 0$, $Q_0(X) = F(X)\theta_3(X)$, and $Q_1(X) = F(X)\Theta_2(X)$ at the quadrasection variable $X = q^4$. Finally, $\theta_3(0) = 1$ and $Q_0(0) = F(0)\theta_3(0) = 1$ make both series units in $\mathbb{Z}\llbracket X \rrbracket$, and canceling the unit $F(X)$ gives $Q_1 Q_0^{-1} = \Theta_2 \theta_3^{-1}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:param}]
+By Lemma~\ref{lem:exp-bridge}(i), $A_c(q) \in 1 + q\mathbb{Q}\llbracket q \rrbracket$ exists and is single-valued for every $c : \mathbb{N} \to \mathbb{Q}$, with logarithmic-derivative coefficients $c_{A_c}(2^a m) = (3 - 2^{a+1}) c(a) \sigma_1(m)$ ($m$ odd) by~\eqref{eq:a002129-2adic}.
+
+For~(i), suppose $c(0) = 2$ and $c(1) = 4$. Comparing with~\eqref{eq:theta3-log} shows $c_{A_c}(n) = c_{\theta_3}(n)$ for every $n \ge 1$ with $4 \nmid n$ ($a \in \{0, 1\}$). Lemma~\ref{lem:ksection}~(a)$\implies$(b) with $K = 4$ over $R = \mathbb{Q}$ supplies $F_c(X) \in 1 + X\mathbb{Q}\llbracket X \rrbracket$ with $A_c(q) = F_c(q^4)\theta_3(q) = F_c(q^4)\theta_3(q^4) + q F_c(q^4)\Theta_2(q^4)$, giving $a_c(4n + 2) = a_c(4n + 3) = 0$, $Q_{0,c} = F_c\theta_3$, $Q_{1,c} = F_c\Theta_2$, and hence $Q_{1,c}\theta_3 = Q_{0,c}\Theta_2$. Conversely, suppose $a_c(4n + 2) = a_c(4n + 3) = 0$ for all $n \ge 0$ and $Q_{1,c}\theta_3 = Q_{0,c}\Theta_2$. Then $A_c(q) = Q_{0,c}(q^4) + q Q_{1,c}(q^4)$, so multiplying by $\theta_3(q^4)$ and substituting $Q_{1,c}(q^4)\theta_3(q^4) = Q_{0,c}(q^4)\Theta_2(q^4)$ yields
+\[
+  \theta_3(q^4)\, A_c(q) = Q_{0,c}(q^4)\bigl(\theta_3(q^4) + q\,\Theta_2(q^4)\bigr) = Q_{0,c}(q^4)\, \theta_3(q).
+\]
+Setting $F_c := Q_{0,c}\theta_3^{-1} \in 1 + X\mathbb{Q}\llbracket X \rrbracket$ gives $A_c(q) = F_c(q^4)\theta_3(q)$. Because $\theta_q(F_c(q^4)) F_c(q^4)^{-1}$ vanishes at degrees not divisible by~$4$, evaluating logarithmic-derivative coefficients directly at $n = 1$ and $n = 2$ (or invoking Lemma~\ref{lem:ksection}~(b)$\implies$(a)) forces $c_{A_c}(1) = c_{\theta_3}(1)$ and $c_{A_c}(2) = c_{\theta_3}(2)$, i.e., $c(0) = 2$ and $-c(1) = -4$, so $c(0) = 2$ and $c(1) = 4$. (Concretely, $[q^1] A_c = c(0)$, and when $c(0) = 2$, $[q^2] A_c = (4 - c(1))/2$, which vanishes only at $c(1) = 4$.)
+
+For~(ii), let $c : \mathbb{N} \to \mathbb{Z}$ and put $f(a) := (3 - 2^{a+1})c(a) \in \mathbb{Z}$. Define rational numbers $e_2(0) := f(0) = c(0) \in \mathbb{Z}$ and $e_2(a) := (f(a) - f(a - 1))/2^a \in \mathbb{Q}$ for $a \ge 1$, so $\sum_{j=0}^{a} 2^j e_2(j) = f(a)$ for all $a \ge 0$. If~\eqref{eq:int-crit} holds, then $e_2(a) \in \mathbb{Z}$ for every $a \ge 0$, and the integer Euler product $B_c(q) := \prod_{k=1}^{\infty} (1 - q^k)^{-e_2(v_2(k))} \in \mathbb{Z}\llbracket q \rrbracket$ has logarithmic derivative $\sum_{d \mid 2^a m} d\,e_2(v_2(d)) = \bigl(\sum_{j=0}^{a} 2^j e_2(j)\bigr)\sigma_1(m) = f(a)\sigma_1(m) = c_{A_c}(2^a m)$, so $\texttt{toRatPowerSeries}\; B_c = A_c$. Conversely, if $A_c = \texttt{toRatPowerSeries}\; A$ for some $A \in \mathbb{Z}\llbracket q \rrbracket$, then $A(0) = A_c(0) = 1$, so Lemma~\ref{lem:exp-bridge}(ii) writes $A(q) = \prod_{k=1}^{\infty} (1 - q^k)^{-b(k)}$ with $b(k) \in \mathbb{Z}$. Evaluating~\eqref{eq:lambert-cf} along prime powers $n = 2^a$ ($m = 1$) gives $\sum_{j=0}^{a} 2^j b(2^j) = c_A(2^a) = f(a)$ for all $a \ge 0$. Subtracting the $a - 1$ identity from the $a$ identity yields $2^a b(2^a) = f(a) - f(a - 1)$, proving $2^a \mid (f(a) - f(a - 1))$ for every $a \ge 1$.
+\end{proof}
+
+Table~\ref{tab:summary} summarizes the structural factorizations and residue laws proved across the parametric and sister families.
+
+\begin{table}[htbp]
+\centering
+\caption{Summary of $p$-adic dissections and residue laws across OEIS A161800--A161804, with $\Delta f(a) := f(a) - f(a-1)$.}\label{tab:summary}
+{\scriptsize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Family & Base $f$ & Dissection Factorization & Residue / Ratio Law \\
+\midrule
+A161800 & $\psi(q)$ ($p = 2$) & $F(q^4)\theta_3(q)$, $p_F(k) = 4(3\cdot 2^{v_2(k)} - 1)$ & $a(4n+2)=a(4n+3)=0$; $Q_1/Q_0 = \Theta_2/\theta_3$ \\
+Parametric $A_c$ & $\psi(q)$, $c(v_2(n))$ & $F_c(q^4)\theta_3(q) \iff c(0)=2,\; c(1)=4$ & $A_c \in \mathbb{Z}\llbracket q \rrbracket \iff 2^a \mid \Delta f(a)$ ($a \ge 1$) \\
+A161803 & $S_{\mathrm{sq}}(x)$ ($p = 2$) & $G_{S_{\mathrm{sq}}}(x^4) S_{\mathrm{sq}}(x)^3 S_{\mathrm{sq}}(-x)$ & $a(4n+2) = 0$, $a(3) = -2$;~\eqref{eq:a161803-1}--\eqref{eq:a161803-3} \\
+A161804 & $\psi(q)$ ($p = 3$) & $M_3(q^3)\psi(q)^3$ & A132977, A132978, A092848~\eqref{eq:a161804-1}--\eqref{eq:a161804-3} \\
+Universal $H_p[f]$ & $f \in 1 + q\mathbb{Z}\llbracket q \rrbracket$ & $M_{p,f}(q^p)f(q)^p$; $G_f(q^4)f(q)^3 f(-q)$ ($p=2$) & $H_p[f] \in \mathbb{Z}\llbracket q \rrbracket$ via $E_p$ in~\eqref{eq:univ-exp} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:sisters}]
+\textbf{Part~(i) (OEIS A161803).} Since $\mathrm{A162552}(n) = c_{S_{\mathrm{sq}}}(n)$, Theorem~\ref{thm:universal}(i)--(ii) at $f = S_{\mathrm{sq}}$ and $p = 2$ yields $A_{161803}(x) = H_2[S_{\mathrm{sq}}](x) = G(x^4) S_{\mathrm{sq}}(x)^3 S_{\mathrm{sq}}(-x) \in \mathbb{Z}\llbracket x \rrbracket$ for a single $G \in 1 + X\mathbb{Z}\llbracket X \rrbracket$. Splitting summation indices $n \in \mathbb{N}$ into $2r$ and $2r + 1$ in $S_{\mathrm{sq}}(x) = \sum_{n \ge 0} x^{n^2}$ (proved in \texttt{Theta3.\allowbreak lean}) gives $S_{\mathrm{sq}}(x) = S_{\mathrm{sq}}(x^4) + x\,\psi_{\mathrm{obl}}(x^4)$ and $S_{\mathrm{sq}}(-x) = S_{\mathrm{sq}}(x^4) - x\,\psi_{\mathrm{obl}}(x^4)$. Applying the ring identity
+\[
+  (u + v)^3(u - v) = u^4 + 2 u^3 v - 2 u v^3 - v^4,
+\]
+whose $u^2 v^2$ coefficient vanishes identically, at $u = S_{\mathrm{sq}}(x^4)$ and $v = x\,\psi_{\mathrm{obl}}(x^4)$ gives
+\begin{align*}
+  A_{161803}(x) &= G(x^4)\bigl(S_{\mathrm{sq}}(x^4)^4 - x^4 \psi_{\mathrm{obl}}(x^4)^4\bigr) \\
+  &\quad + 2 x\, G(x^4) S_{\mathrm{sq}}(x^4)^3 \psi_{\mathrm{obl}}(x^4) - 2 x^3\, G(x^4) S_{\mathrm{sq}}(x^4) \psi_{\mathrm{obl}}(x^4)^3.
+\end{align*}
+Extracting progressions modulo~$4$ yields $a_{161803}(4n + 2) = 0$ for all $n \ge 0$, $R_0 = G(S_{\mathrm{sq}}^4 - X\psi_{\mathrm{obl}}^4)$, $R_1 = 2 G S_{\mathrm{sq}}^3 \psi_{\mathrm{obl}}$, and $R_3 = -2 G S_{\mathrm{sq}} \psi_{\mathrm{obl}}^3$. Evaluating $R_3(0)$ with $G(0) = S_{\mathrm{sq}}(0) = \psi_{\mathrm{obl}}(0) = 1$ gives $a_{161803}(3) = -2$, and eliminating $G$ among $R_0, R_1, R_3$ gives~\eqref{eq:a161803-1}--\eqref{eq:a161803-3} by commutative ring arithmetic.
+
+\smallskip
+\noindent\textbf{Part~(ii) (OEIS A161804).} Defining $M_3(X) := \prod_{k=1}^{\infty} (1 - X^k)^{-(-1)^{k-1}\cdot 4(3^{v_3(k)+1}-1)} \in 1 + X\mathbb{Z}\llbracket X \rrbracket$, write $k = 3^b w$ ($3 \nmid w$, so $v_3(3k) = b + 1$) for $n = 3k$. Directly from~\eqref{eq:univ-exp} (or comparing logarithmic derivatives of $M_3(q^3)\psi(q)^3$ directly with $3\,\mathrm{A038500}(n)\,\mathrm{A002129}(n)$ as in \texttt{Exp\allowbreak Euler.\allowbreak lean}), $\psi(q)^3 = \prod_{r \ge 1} (1 - q^r)^{-3(-1)^{r-1}}$, whereas for $r = 3k = 3^{b+1} w$ ($3 \nmid w$), $(-1)^{3^{b+1}w - 1} = (-1)^{w - 1} = (-1)^{k - 1}$, so~\eqref{eq:univ-exp} gives
+\begin{align*}
+  E_3(b_\psi, 3k) - 3 b_\psi(3k) &= (-1)^{k-1}\biggl(3^{b+2} + 2\sum_{j=0}^{b} 3^j - 3\biggr) \\
+  &= (-1)^{k-1}\bigl(3^{b+2} + (3^{b+1} - 1) - 3\bigr) = (-1)^{k-1}\cdot 4(3^{b+1} - 1),
+\end{align*}
+while $E_3(b_\psi, r) - 3 b_\psi(r) = 0$ whenever $3 \nmid r$. Thus $A_{161804}(q) = H_3[\psi](q) = M_3(q^3)\,\psi(q)^3$ in $\mathbb{Z}\llbracket q \rrbracket$ (informally, regrouping odd-even factors also writes $A_{161804}(q) = \psi(q)^3 \prod_{j=1}^{\infty} \psi(q^{3^j})^{8 \cdot 3^{j-1}}$, an identity verified computationally through degree $400$ in \texttt{verify/\allowbreak check\_\allowbreak a161800.\allowbreak py} rather than formalized in Lean).
+
+Substituting Proposition~\ref{prop:rothe}(ii), $\psi(q) = A_0(q^3) + q\,\psi(q^9)$, into $A_{161804}(q) = M_3(q^3)\,\psi(q)^3$ and applying the cubic $\psi$-norm~\eqref{eq:cubic-psi} gives the three trisections in $\mathbb{Z}\llbracket X \rrbracket$:
+\begin{align*}
+  T_0(X) &= M_3(X)\bigl(A_0(X)^3 + X\,\psi(X^3)^3\bigr) = M_3(X)\,\psi(X)^4\,\psi(X^3)^{-1}, \\
+  T_1(X) &= 3\,M_3(X)\,A_0(X)^2\,\psi(X^3), \qquad T_2(X) = 3\,M_3(X)\,A_0(X)\,\psi(X^3)^2.
+\end{align*}
+In particular, $T_0(0) = 1$, so $T_0(-q)$ has constant term~$1$ and is a unit in $\mathbb{Z}\llbracket q \rrbracket$. Using~\eqref{eq:three-prods}, $\psi(q^3)\,A_0(q)^{-1}$ equals
+\[
+  \frac{(q^6; q^6)_\infty^2}{(q^3; q^3)_\infty} \cdot \frac{(q; q)_\infty (q^6; q^6)_\infty}{(q^2; q^2)_\infty (q^3; q^3)_\infty^2} = \frac{(q; q)_\infty (q^6; q^6)_\infty^3}{(q^2; q^2)_\infty (q^3; q^3)_\infty^3} = \mathrm{A092848}(q),
+\]
+whence $T_2(q) = 3 M_3(q) A_0(q) \psi(q^3) \cdot \psi(q^3) A_0(q)^{-1} = T_1(q)\,\mathrm{A092848}(q)$, proving~\eqref{eq:a161804-3}.
+
+For~\eqref{eq:a161804-1} and~\eqref{eq:a161804-2}, evaluate $q \mapsto -q$ via \texttt{evalNegHom}. Since $(-q)^{2k} = q^{2k}$, $(q^2; q^2)_\infty$ and $(q^6; q^6)_\infty$ are invariant under $q \mapsto -q$, while splitting odd and even indices via $(-q; -q)_\infty = (q^2; q^2)_\infty \prod_{m \ge 1}(1 + q^{2m-1})$ gives
+\[
+  (-q; -q)_\infty = \frac{(q^2; q^2)_\infty^3}{(q; q)_\infty (q^4; q^4)_\infty}, \qquad (-q^3; -q^3)_\infty = \frac{(q^6; q^6)_\infty^3}{(q^3; q^3)_\infty (q^{12}; q^{12})_\infty}.
+\]
+Substituting these into~\eqref{eq:three-prods} yields the signed infinite products
+\begin{gather*}
+  \psi(-q) = \frac{(q; q)_\infty (q^4; q^4)_\infty}{(q^2; q^2)_\infty}, \qquad
+  \psi(-q^3) = \frac{(q^3; q^3)_\infty (q^{12}; q^{12})_\infty}{(q^6; q^6)_\infty}, \\
+  A_0(-q) = \frac{(q; q)_\infty (q^4; q^4)_\infty (q^6; q^6)_\infty^5}{(q^2; q^2)_\infty^2 (q^3; q^3)_\infty^2 (q^{12}; q^{12})_\infty^2}.
+\end{gather*}
+Canceling $M_3(-q)$ and grouping $(q^s; q^s)_\infty$ exponents across $s \in \{1, 2, 3, 4, 6, 12\}$ gives
+\begin{align*}
+  A_0(-q)^2\,\psi(-q^3)^2\,\psi(-q)^{-4} &= \frac{(q^6; q^6)_\infty^8}{(q; q)_\infty^2 (q^3; q^3)_\infty^2 (q^4; q^4)_\infty^2 (q^{12}; q^{12})_\infty^2} = \mathrm{A132977}(q), \\
+  A_0(-q)\,\psi(-q^3)^3\,\psi(-q)^{-4} &= \frac{(q^2; q^2)_\infty^2 (q^3; q^3)_\infty (q^6; q^6)_\infty^2 (q^{12}; q^{12})_\infty}{(q; q)_\infty^3 (q^4; q^4)_\infty^3} = \mathrm{A132978}(q).
+\end{align*}
+Multiplying both identities by $3\,T_0(-q) = 3\,M_3(-q)\,\psi(-q)^4\,\psi(-q^3)^{-1}$ establishes~\eqref{eq:a161804-1} and~\eqref{eq:a161804-2}.
+\end{proof}
+
+\section{Formalization in Lean 4}\label{sec:formal}
+
+The Lean~4 formalization uses toolchain \texttt{lean\allowbreak prover/\allowbreak lean4:\allowbreak v4.36.0} and Mathlib version \texttt{v4.36.0} (commit \texttt{fc\allowbreak 4f\allowbreak 59\allowbreak e5\allowbreak 77\allowbreak fe\allowbreak b1\allowbreak a4\allowbreak 95\allowbreak 66\allowbreak 71\allowbreak bc\allowbreak 04\allowbreak ac\allowbreak 18\allowbreak aa\allowbreak af\allowbreak 8c\allowbreak d8\allowbreak 42})~\cite{Mathlib20}, using Lean's \texttt{module} system with \texttt{auto\allowbreak Implicit = false} and \texttt{relaxed\allowbreak Auto\allowbreak Implicit = false}. Shared definitions live in \texttt{A161800/\allowbreak Defs.\allowbreak lean}, matching the specification block of \texttt{Challenge.\allowbreak lean} token for token so \texttt{Solution.\allowbreak lean} never imports \texttt{Challenge.\allowbreak lean}'s \texttt{sorry} placeholders:
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{Comparator-selected declarations (\texttt{comparator.json}):} In namespace \texttt{OeisA161800}, \texttt{comparator.json} selects the $14$ declaration names listed in Table~\ref{tab:comparator}: $13$ are proved in \texttt{A161800/\allowbreak Exp\allowbreak Euler.\allowbreak lean} ($4$ declarations: \#1, \#8, \#12, \#13) or \texttt{A161800/\allowbreak Quadra\allowbreak section.\allowbreak lean} ($9$ declarations: \#2--\#7, \#9--\#11) and re-exported by \texttt{Solution.\allowbreak lean}, while \#14 (\texttt{hanna\_\allowbreak cluster\_\allowbreak initial\_\allowbreak values}) is proved directly in \texttt{Solution.\allowbreak lean} via \texttt{hanna\_\allowbreak cluster\_\allowbreak initial\_\allowbreak values\_\allowbreak of\_\allowbreak ode} from \texttt{A161800/\allowbreak Audit.\allowbreak lean}. All $14$ declarations have zero \texttt{sorry} and zero \texttt{native\_\allowbreak decide}, and their axiom footprints are verified externally by \texttt{comparator} and \texttt{leanchecker} against \texttt{permitted\_\allowbreak axioms} (\texttt{propext}, \texttt{Classical.\allowbreak choice}, and \texttt{Quot.\allowbreak sound}; the repository contains zero \texttt{\#print\allowbreak\ axioms} commands).
+  \item \textbf{Internal proof modules (\texttt{A161800/}):}
+  \begin{itemize}[leftmargin=1.5em]
+    \item \texttt{A161800/\allowbreak Theta3.\allowbreak lean}: proves the base-series $4$-sections ($\theta_3$, $S_{\mathrm{sq}}$) and $3$-section ($\psi$) by splitting summation indices, develops Gaussian $q$-binomials and finite $q$-factorials over commutative rings, proves Proposition~\ref{prop:rothe}(i) via unified $(p, s)$ bilateral Rothe stabilization (building on Mathlib's \texttt{Pentagonal.\allowbreak PowerSeries}~\cite{Mathlib20}), constructs \texttt{EisensteinInt} ($\mathbb{Z} \times \mathbb{Z}$) to prove the cubic $\psi$-norm~\eqref{eq:cubic-psi} via \texttt{PowerSeries.\allowbreak rescale}, and establishes the \texttt{evalNegHom} product identities and $\theta_q$ logarithmic derivatives of $\theta_3$ and $\psi$.
+    \item \texttt{A161800/\allowbreak Exp\allowbreak Euler.\allowbreak lean}: proves Lemma~\ref{lem:exp-bridge} connecting \texttt{rat\allowbreak Exp\allowbreak Term} to \texttt{Power\allowbreak Series.\allowbreak exp} substitution, extracts recursive unit Euler-product exponents, proves the generic $K$-section equivalence \texttt{unitLogDerivCoeffR\_\allowbreak eq\_\allowbreak off\_\allowbreak dvd\_\allowbreak iff\_\allowbreak existsUnique\_\allowbreak expand\_\allowbreak mul} (Lemma~\ref{lem:ksection}) over \texttt{[CommRing R] [HasUniqueDiv R]}, uses it to prove universal laws \#12 and \#13 (Theorem~\ref{thm:universal}), and proves \#1, \#8 (Theorem~\ref{thm:param}(ii)), the \texttt{Has\allowbreak Prod} Euler products for $A$, $F$, and $M_3$, and the direct logarithmic-derivative factorization helper for $A_{161804}$.
+    \item \texttt{A161800/\allowbreak Quadra\allowbreak section.\allowbreak lean}: proves \#2 (giving $\exists!$ in $\mathbb{Z}\llbracket q \rrbracket$ for all four base series $\theta_3, \Theta_2, \psi, S_{\mathrm{sq}}$ together with the rational-exponential characterizations of $\psi$ via \texttt{a002129} and $S_{\mathrm{sq}}$ via \texttt{unitLogDerivCoeff squaresSeries}), proves $A(q) = F(q^4)\theta_3(q)$ and $A_{161804}(q) = M_3(q^3)\psi(q)^3$ by direct logarithmic-derivative comparison across all degrees (yielding \#3--\#6 and \#10--\#11), applies the $K$-section lemma for sufficiency in \#7 (Theorem~\ref{thm:param}(i)), and specializes \#13 with the index-split $4$-section of $S_{\mathrm{sq}}$ to prove \#9 (Theorem~\ref{thm:sisters}(i)).
+    \item \texttt{A161800/\allowbreak Audit.\allowbreak lean}: imports only \texttt{A161800/\allowbreak Defs.\allowbreak lean} (independently of \texttt{Theta3}, \texttt{ExpEuler}, and \texttt{Quadrasection}) to prove computable rational-ODE coefficient-recursion locks (\texttt{hanna\_\allowbreak cluster\_\allowbreak initial\_\allowbreak values\_\allowbreak of\_\allowbreak ode}) and \texttt{decide} arithmetic and non-truncation sanity checks.
+  \end{itemize}
+  \item \textbf{Selected statements vs.\ supporting lemmas and computational checks:} The $14$ selected declarations establish explicit \texttt{HasProd} Euler products for $A$, $F$, and $M_3$, the factorizations $Q_0 = F\theta_3$ and $Q_1 = F\Theta_2$, and $28$ prefix values across A161800, A161803, and A161804; by contrast, the \texttt{qPochhammerInf} products for $\psi, \theta_3, A_0$ and cubic $\psi$-norm (Proposition~\ref{prop:rothe}), the generic $E_p$ product construction~\eqref{eq:univ-exp}, and the generic $K$-section lemma (Lemma~\ref{lem:ksection}) belong to the unselected supporting modules in \texttt{A161800/}. Outside Lean, the iterated $\psi$-tower identity $A_{161804}(q) = \psi(q)^3 \prod_{j \ge 1} \psi(q^{3^j})^{8 \cdot 3^{j-1}}$ (checked through degree~$400$), the full $70$-entry display in Table~\ref{tab:prefixes}, Remark~\ref{rem:witt}, and Section~\ref{sec:conclusion} are companion mathematical or computational items.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{The $14$ declarations in \texttt{Challenge.lean} selected by \texttt{comparator.json} against \texttt{Solution.lean}.}\label{tab:comparator}
+\resizebox{\textwidth}{!}{%
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rllll@{}}
+\toprule
+\# & Declaration in \texttt{OeisA161800} & Module & Mathematical Statement & Ref. \\
+\midrule
+$1$ & \texttt{hanna\_series\_exists\_unique} & \texttt{ExpEuler} & $\exists!\,A \in \mathbb{Z}\llbracket q \rrbracket$ solving A161800 & Thm.~\ref{thm:a161800} \\
+$2$ & \texttt{theta\_and\_base\_series\_exists\_unique} & \texttt{Quadrasection} & $\exists!$ for $\theta_3, \Theta_2, \psi, S_{\mathrm{sq}}$; $\exp$ for $\psi, S_{\mathrm{sq}}$ & Sec.~\ref{sec:defs} \\
+$3$ & \texttt{hanna\_conjecture\_mod4\_vanishing} & \texttt{Quadrasection} & $a(4n+2) = a(4n+3) = 0$ & Thm.~\ref{thm:a161800}(ii) \\
+$4$ & \texttt{hanna\_quadrasection\_units} & \texttt{Quadrasection} & Units $Q_0, \theta_3$ in $\mathbb{Z}\llbracket X \rrbracket$ & Thm.~\ref{thm:a161800}(iii) \\
+$5$ & \texttt{hanna\_conjecture\_quadrasection\_ratio} & \texttt{Quadrasection} & $Q_1 Q_0^{-1} = \Theta_2 \theta_3^{-1}$ (OEIS A127392) & Thm.~\ref{thm:a161800}(iii) \\
+$6$ & \texttt{hanna\_four\_section\_and\_euler\_products} & \texttt{Quadrasection} & $A, F$ products; $Q_0 = F\theta_3, Q_1 = F\Theta_2$ & Thm.~\ref{thm:a161800}(i),(ii) \\
+$7$ & \texttt{hanna\_parametric\_2adic\_iff} & \texttt{Quadrasection} & $2$-adic weight iff $c(0)=2 \land c(1)=4$ & Thm.~\ref{thm:param}(i) \\
+$8$ & \texttt{hanna\_parametric\_2adic\_integrality\_iff} & \texttt{ExpEuler} & Integrality iff $2^a \mid \Delta f(a)$ ($a \ge 1$) & Thm.~\ref{thm:param}(ii) \\
+$9$ & \texttt{hanna\_a161803\_quadrasections} & \texttt{Quadrasection} & A161803 $a(4n+2)=0$, $a(3)=-2$, syzygies & Thm.~\ref{thm:sisters}(i) \\
+$10$ & \texttt{hanna\_a161804\_exists\_unique\_and\_dissection} & \texttt{Quadrasection} & $A_{161804} = M_3(q^3)\psi^3$ \& $M_3$ product & Thm.~\ref{thm:sisters}(ii) \\
+$11$ & \texttt{hanna\_a161804\_trisection\_conjectures} & \texttt{Quadrasection} & A161804 ratios A132977/78, A092848 & Thm.~\ref{thm:sisters}(ii) \\
+$12$ & \texttt{universal\_p\_adic\_hanna\_transform} & \texttt{ExpEuler} & $H_p[f] = M_{p,f}(q^p)f^p \in \mathbb{Z}\llbracket q \rrbracket$ & Thm.~\ref{thm:universal}(i) \\
+$13$ & \texttt{universal\_two\_adic\_quadrasection} & \texttt{ExpEuler} & $H_2[f] = G_f(q^4)f^3 f(-q)$ & Thm.~\ref{thm:universal}(ii) \\
+$14$ & \texttt{hanna\_cluster\_initial\_values} & \texttt{Solution} & $28$ prefix values (A161800/03/04) & Tab.~\ref{tab:prefixes} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Computational methods and reproducibility}\label{sec:comp}
+
+As an independent non-Lean cross-check sharing zero code with the Lean modules, the standalone script \texttt{verify/\allowbreak check\_\allowbreak a161800.\allowbreak py} uses Python's standard-library \texttt{int} and \texttt{fractions.\allowbreak Fraction} arithmetic (zero floating-point operations and zero third-party packages) at default degree bound $N = 400$ to execute $15$ exact checks (recorded in \texttt{verify/\allowbreak verification-\allowbreak results.\allowbreak json}):
+\begin{itemize}[leftmargin=2em]
+  \item rational exponential consistency: the ODE recurrence $\theta_q A = (\theta_q L) A$ is evaluated through degree $N = 400$, whereas the direct truncated Taylor sum $\sum_{m=0}^{K} L(q)^m / m!$ is evaluated and compared against it through degree $K = \min(N, 80) = 80$, alongside coefficient integrality through degree $N = 400$ and exact agreement with published OEIS data prefixes of A161800 ($56$ terms), A161801 ($29$ terms), A161802 ($28$ terms), A002129 ($64$ terms), A006519 ($64$ terms), and A127392 ($39$ terms) ($0$ mismatches);
+  \item the $2$-adic divisor formula~\eqref{eq:a002129-2adic}, the Euler product $A(q) = \prod_{k \ge 1}(1 - q^k)^{-e_A(k)}$, the $\theta_3$ logarithmic-derivative cancellation off multiples of $4$, modulo-$4$ residue vanishing across original series coefficient indices $0 \le d \le N$ with $d \equiv 2, 3 \pmod{4}$ ($200$ indices at $N = 400$), quadrasection cross-multiplication and unit quotient $Q_1 Q_0^{-1} = \Theta_2 \theta_3^{-1}$ through quadrasection degree $m_1 = \lfloor(N - 1)/4\rfloor = 99$, the positive Euler product $F(X)$ through degree $m_0 = \lfloor N/4 \rfloor = 100$ ($m_1 = 99$ on $Q_1$, $d \le 400$ on $A$), and bilateral Rothe stabilization ($M = 200$ for $\theta_3$ through $q^{400}$, $M = 10$ and $d \le 50$ for the $(p, s) \in \{(1, 0), (2, 1), (3, 2)\}$ $q$-binomial identities, and $1 \le M \le 8$ sub-truncations) ($0$ mismatches);
+  \item $6$ rational weight test cases ($5$ integer congruence test cases) for Theorem~\ref{thm:param} through degree $\min(N, 64) = 64$; integrality ($d \le 400$), $47$ prefix terms of A162552, $49$ prefix terms of A161803, and quadrasection identities~\eqref{eq:a161803-1}--\eqref{eq:a161803-3} through quadrasection degree $m_4 = \lfloor(N - 3)/4\rfloor = 99$ ($x$-degree $399$); integrality, the $M_3(q^3)\psi(q)^3$ and informal $\psi$-tower factorizations ($d \le 400$, $M_3$ degree $133$), $36$ prefix terms of A038500, $38$ prefix terms of A161804, $24$ prefix terms each of A132977, A132978, and A092848, and all three trisection conjectures~\eqref{eq:a161804-1}--\eqref{eq:a161804-3} through trisection degree $m_3 = \lfloor(N - 2)/3\rfloor = 132$ ($q$-degree $398$); and universal $p$-adic integrality and $p$-section across $p \in \{2, 3, 5\}$ and three unit base families through degree $\min(N, 48) = 48$ ($0$ mismatches);
+  \item $15$ deliberate perturbation failing controls in \texttt{--selftest} evaluated at $N_{\mathrm{ctrl}} = 16$ (one per check, including $e_A(4) = -5 \neq -9$), all $15/15$ rejected, alongside reduced-bound smoke checks at $N \in \{1, 4, 8\}$ (at $N = 1$, only $n = 1$ with $v_2(1) = 0$ enters the truncated series, so the parametric test distinguishes $c(0) = 2$ only, as the script explicitly accounts for; similarly, $m_4$ requires $N \ge 3$ and $m_3$ requires $N \ge 2$).
+\end{itemize}
+From the repository root, the verification and Lean checks run via:
+\begin{verbatim}
+  lake exe cache get
+  lake build Challenge Solution A161800
+  lake env leanchecker -v Challenge
+  lake env leanchecker -v Solution
+  python verify/check_a161800.py --n-max 400 --selftest
+\end{verbatim}
+
+\section{Related work and status of the problem}\label{sec:related}
+
+\noindent\textbf{Originator entries and OEIS status.} Paul D.~Hanna authored OEIS A161800~\cite{Hanna161800}, A161801, A161802~\cite{Hanna161801}, and A161803~\cite{Hanna161803} on July~19, 2009, A161804 and its trisections A161805--A161807~\cite{Hanna161803} on July~20, 2009, and A161808~\cite{Hanna161803} on July~21, 2009 (building on Hanna's July~6, 2009 square-logarithm entry A162552). Inspecting live OEIS JSON, HTML revision histories, and the immutable archive \texttt{oeis/\allowbreak oeisdata} at commit \texttt{a1\allowbreak 27\allowbreak d4\allowbreak 6d\allowbreak e3\allowbreak 3c\allowbreak 65\allowbreak 3c\allowbreak 36\allowbreak 5b\allowbreak c8\allowbreak 7c\allowbreak 6e\allowbreak ea\allowbreak 87\allowbreak 62\allowbreak 0f\allowbreak d4\allowbreak db\allowbreak a7} on December~13, 2026 confirmed:
+\begin{itemize}[leftmargin=2em]
+  \item OEIS A161800 (\texttt{seq/\allowbreak A161/\allowbreak A161800.\allowbreak seq}, blob \texttt{eb\allowbreak ae\allowbreak d6\allowbreak 5e\allowbreak cb\allowbreak 0b\allowbreak 33\allowbreak f4\allowbreak 40\allowbreak 61\allowbreak 41\allowbreak d8\allowbreak 02\allowbreak 88\allowbreak 48\allowbreak 52\allowbreak db\allowbreak b8\allowbreak 21\allowbreak fb}) stands at \texttt{revision = 2} (timestamp \texttt{2012-\allowbreak 03-\allowbreak 30T\allowbreak 18:37:17-\allowbreak 04:00}), unchanged since author-line normalization of its June~1, 2010 import, with \texttt{[The above statements are conjectures needing proof.]} appended directly to its modulo-$4$ vanishing and $Q_1/Q_0 = \mathrm{A127392}$ statements;
+  \item OEIS A161801 and A161802 (both at \texttt{revision = 4}, blobs \texttt{95\allowbreak cb\allowbreak 06\allowbreak 16\allowbreak 7d\allowbreak 71\allowbreak 68\allowbreak 7c\allowbreak d8\allowbreak f7\allowbreak 2f\allowbreak 59\allowbreak 5f\allowbreak 6b\allowbreak 9f\allowbreak da\allowbreak 79\allowbreak 3b\allowbreak c6\allowbreak 04} and \texttt{e0\allowbreak b0\allowbreak 67\allowbreak 8a\allowbreak 89\allowbreak 69\allowbreak dc\allowbreak 99\allowbreak da\allowbreak d2\allowbreak de\allowbreak e5\allowbreak d7\allowbreak 2f\allowbreak 5f\allowbreak 8b\allowbreak 4e\allowbreak c3\allowbreak 9a\allowbreak c3}) and sister entry OEIS A161803 (at \texttt{revision = 2}, blob \texttt{bb\allowbreak 78\allowbreak 25\allowbreak 1e\allowbreak f2\allowbreak 4e\allowbreak e5\allowbreak 82\allowbreak 2d\allowbreak 31\allowbreak dd\allowbreak 36\allowbreak 47\allowbreak 33\allowbreak 06\allowbreak fd\allowbreak 39\allowbreak aa\allowbreak 79\allowbreak 48}) record zero closed-form formulas, citations, or proofs;
+  \item OEIS A161804 (\texttt{revision = 6}, \texttt{2020-02-11T02:05:20-05:00}, blob \texttt{a5\allowbreak e2\allowbreak b8\allowbreak cb\allowbreak ad\allowbreak 9c\allowbreak 6b\allowbreak 0d\allowbreak 44\allowbreak a5\allowbreak 2a\allowbreak f3\allowbreak f8\allowbreak 4f\allowbreak 13\allowbreak e1\allowbreak a1\allowbreak bc\allowbreak 5a\allowbreak e3}) prefaces all three trisection eta-quotient identities via Michael Somos's entries A132977, A132978, and A092848~\cite{SomosEta} with ``\texttt{then it appears that:}'', with zero proof links across A161804--A161808 or cross-referenced entries A127392~\cite{Sloane127392}, A079006~\cite{SomosEta}, A000123~\cite{Sloane000123}, A002129~\cite{Sloane002129} (where Peter Bala's September~16, 2026 formulas treat unweighted dilations $\mathrm{A002129}(2n)$ and $\mathrm{A002129}(mn)$), A006519~\cite{Sloane006519}, and A038500~\cite{Sloane038500}. Automated code evaluators in Georg Fischer's \texttt{archmage\allowbreak irvine/\allowbreak joeis} (commit \texttt{f4\allowbreak 77\allowbreak 8f\allowbreak fe\allowbreak 5e\allowbreak 76\allowbreak 06\allowbreak 81\allowbreak e9\allowbreak 08\allowbreak e7\allowbreak 1e\allowbreak 04\allowbreak 74\allowbreak 49\allowbreak 45\allowbreak be\allowbreak 0c\allowbreak 9b\allowbreak de}) and \texttt{gfis/\allowbreak OEIS-prog} (commit \texttt{fb\allowbreak 37\allowbreak 5d\allowbreak af\allowbreak 77\allowbreak 82\allowbreak 96\allowbreak 67\allowbreak fb\allowbreak 7d\allowbreak 46\allowbreak a4\allowbreak 3f\allowbreak 38\allowbreak 56\allowbreak db\allowbreak fc\allowbreak 5e\allowbreak 87\allowbreak 02}) evaluate Hanna's defining recurrences numerically without proofs. No priority claim is inferred from OEIS metadata.
+\end{itemize}
+
+\smallskip
+\noindent\textbf{Classical $q$-series, Witt-vector, theta-product, and divisor-sum precedents.} Every classical algebraic and $q$-series tool used in Sections~\ref{sec:pillars}--\ref{sec:cluster} belongs to the established literature: Euler~\cite[Cap.~XVI, pp.~253--275; E175]{Euler48} introduced infinite-product partition generating functions and divisor-sum logarithmic derivatives; Hesselholt~\cite{Hesselholt15} surveys the big Witt ring $W(R) \cong 1 + q R\llbracket q \rrbracket$ and ghost-map multiplicativity underlying the integrality of $H_p[f]$ (Remark~\ref{rem:witt}), while Byszewski, Graff, and Ward~\cite{BGW21} survey the Dold--Gauss--Euler congruences specialized by~\eqref{eq:int-crit}; Rothe~\cite[Zweyter Theil, Vorrede, pp.~xxix--xxx]{Rothe11} gave the finite $q$-binomial polynomial expansion underlying Proposition~\ref{prop:rothe}(i) (see Andrews~\cite{Andrews65,Andrews76}, Hirschhorn~\cite{Hirschhorn17}, Sambale~\cite{Sambale23}, and Grinberg~\cite{Grinberg26} for formal-series triple-product treatments); Jacobi~\cite[Secs.~64--66, pp.~180--188: Sec.~64, pp.~180--183; Sec.~65, p.~184, Eqs.~(6)--(10); and Sec.~66, pp.~185--186, Eqs.~(3)--(6)]{Jacobi29} proved the bilateral triple product, the $q$-series for $\theta_2(q)$, $\theta_3(q)$, and $\sqrt{k(q)} = \theta_2(q)/\theta_3(q)$, and the infinite-product expansions of $\theta_3(q)$ and $\psi(q)$; Cayley~\cite{Cayley74} and Fine~\cite[Sec.~34, Eq.~(34.3), p.~84]{Fine88} recorded the eta-quotient expansion of $q^{-1/4}\theta_2(q)/\theta_3(q)$ cited on OEIS A127392 and A079006; Glaisher~\cite[pp.~4, 8]{Glaisher07} studied $\zeta_1(n) = \mathrm{A002129}(n)$ and its $2$-adic evaluation~\eqref{eq:a002129-2adic}; and Ramanujan~\cite[Ch.~16, Entry~22, pp.~36--37, Entry~25, p.~40, and Entry~31, pp.~48--51; Ch.~20, Entry~1, pp.~345--350]{Berndt91} established the $2$-dissection of $\varphi(q)$ and the product, $3$-dissection, and cubic identities for $\psi(q)$~\eqref{eq:cubic-psi}.
+
+\smallskip
+\noindent\textbf{Formalized theta and Lambert-series precedents in Lean 4 and Isabelle/HOL.} While Mathlib \texttt{v4.36.0}~\cite{Mathlib20} (commit \texttt{fc\allowbreak 4f\allowbreak 59\allowbreak e5\allowbreak 77\allowbreak fe\allowbreak b1\allowbreak a4\allowbreak 95\allowbreak 66\allowbreak 71\allowbreak bc\allowbreak 04\allowbreak ac\allowbreak 18\allowbreak aa\allowbreak af\allowbreak 8c\allowbreak d8\allowbreak 42}) provides complex-analytic \texttt{Jacobi\allowbreak Theta} on the upper half-plane (\texttt{Mathlib.\allowbreak Number\allowbreak Theory.\allowbreak Modular\allowbreak Forms.\allowbreak Jacobi\allowbreak Theta}) and formal-series Euler pentagonal products (\texttt{Mathlib.\allowbreak Combinatorics.\allowbreak Enumerative.\allowbreak Pentagonal.\allowbreak Power\allowbreak Series}) rather than formal-series $\theta_2, \theta_3$ infinite products, Jacobi triple-product, theta-product, and Lambert-series identities have been formalized in external repositories (where the Lean ``Jacobi cube'' theorems formalize Jacobi's Euler-product cube identity $(q; q)_\infty^3 =\allowbreak \sum_{n \ge 0} (-1)^n (2n + 1) q^{n(n+1)/2}$, distinct from Ramanujan's cubic $\psi$-norm $A_0(X)^3 +\allowbreak X\psi(X^3)^3 =\allowbreak \psi(X)^4/\psi(X^3)$ in~\eqref{eq:cubic-psi}):
+\begin{itemize}[leftmargin=2em]\setlength{\rightskip}{0pt plus 4em}
+  \item Lau, Lee, and Ono~\cite{LLO26} (\texttt{arXiv:\allowbreak 2607.\allowbreak 01544v3}, \texttt{Axiom\allowbreak Math/\allowbreak Rogers\allowbreak Ramanujan} at commit \texttt{dd\allowbreak 2a\allowbreak d2\allowbreak fe\allowbreak 53\allowbreak 2b\allowbreak 84\allowbreak a1\allowbreak 89\allowbreak 81\allowbreak 2a\allowbreak 30\allowbreak e3\allowbreak d3\allowbreak ae\allowbreak c1\allowbreak 5a\allowbreak 87\allowbreak eb\allowbreak 60}, proving \texttt{jacobi\_\allowbreak triple\_\allowbreak prod\allowbreak uct} over complete non\-archimedean commutative rings in \texttt{Jacobi\allowbreak Triple\allowbreak Prod\allowbreak uct/\allowbreak Basic.\allowbreak lean}, \texttt{Mv\allowbreak Laurent\allowbreak Series} identities in \texttt{Power\allowbreak Series\allowbreak Iden\allowbreak tity.\allowbreak lean}, and Jacobi's $(q; q)_\infty^3$ identity \texttt{has\allowbreak Sum\_\allowbreak qPoch\allowbreak hammer\allowbreak Inf\_\allowbreak self\_\allowbreak pow\_\allowbreak three\_\allowbreak power\allowbreak Series} over \texttt{Comm\allowbreak Ring R} in \texttt{Jacobi\allowbreak Tri\allowbreak angular.\allowbreak lean});
+  \item \texttt{google-\allowbreak deepmind/\allowbreak formal-\allowbreak papers}~\cite{FormalPapers26} (at commit \texttt{6f\allowbreak bd\allowbreak ce\allowbreak d1\allowbreak be\allowbreak 1c\allowbreak b1\allowbreak 15\allowbreak 40\allowbreak 52\allowbreak f1\allowbreak 9f\allowbreak 5c\allowbreak a6\allowbreak 40\allowbreak 52\allowbreak e3\allowbreak 2d\allowbreak c8\allowbreak 19}, module \texttt{Paper\allowbreak Lib/\allowbreak Number\allowbreak Theory/\allowbreak QSeries/\allowbreak Theta\allowbreak Asymp\allowbreak totics.\allowbreak lean}, proving formal-series \texttt{tsum\_\allowbreak pow\_\allowbreak quad\allowbreak ratic\_\allowbreak eq\_\allowbreak tprod}, \texttt{rama\allowbreak nujan\allowbreak Psi\_\allowbreak eq\_\allowbreak tprod\_\allowbreak neg\_\allowbreak mul\_\allowbreak expand\_\allowbreak two}, and Jacobi's $(q; q)_\infty^3$ identity \texttt{penta\allowbreak gonal\allowbreak Series\_\allowbreak cube\_\allowbreak eq\_\allowbreak jacobi\allowbreak Cube\allowbreak Series} over \texttt{Comm\allowbreak Ring R} alongside analytic \texttt{tsum\_\allowbreak pow\_\allowbreak nat\allowbreak Abs\_\allowbreak sq\_\allowbreak eq\_\allowbreak qPoch\allowbreak hammer\allowbreak Inf} and \texttt{tsum\_\allowbreak pow\_\allowbreak tri\_\allowbreak eq\_\allowbreak qPoch\allowbreak hammer\allowbreak Inf} for $\lVert q \rVert < 1$ in a complete normed field);
+  \item \texttt{facebook\allowbreak research/\allowbreak atlas-\allowbreak lean}~\cite{AtlasLean26} (commit \texttt{6e\allowbreak 68\allowbreak 5a\allowbreak 94\allowbreak ef\allowbreak 07\allowbreak 9b\allowbreak 4a\allowbreak f0\allowbreak 5b\allowbreak 41\allowbreak d3\allowbreak 3b\allowbreak d3\allowbreak 34\allowbreak 45\allowbreak 94\allowbreak b8\allowbreak b1\allowbreak ac}, complex-analytic modules \texttt{Jacobi\allowbreak Theta\allowbreak Prod\allowbreak uct.\allowbreak lean}, \texttt{Jacobi\allowbreak Theta\allowbreak Two\allowbreak Prod\allowbreak uct.\allowbreak lean} [\texttt{jacobi\allowbreak Theta}$_2$\texttt{\_\allowbreak eq\_\allowbreak tprod} on $\operatorname{Im}\tau > 0$], and \texttt{Jacobi\allowbreak Triple\allowbreak Prod\allowbreak uct.\allowbreak lean} [\texttt{jacobi\_\allowbreak triple\_\allowbreak prod\allowbreak uct} on $\mathbb{C}$ for $\lVert q \rVert < 1$]);
+  \item Sharma~\cite{Sharma26} (\texttt{doi:10.5281/\allowbreak zenodo.24580916}, \texttt{raghavs1729/\allowbreak Research-\allowbreak Math} at commit \texttt{2f\allowbreak be\allowbreak 0d\allowbreak ed\allowbreak 70\allowbreak 2a\allowbreak f6\allowbreak 86\allowbreak 98\allowbreak f2\allowbreak 89\allowbreak 16\allowbreak cb\allowbreak df\allowbreak 5a\allowbreak 5f\allowbreak 35\allowbreak 21\allowbreak ca\allowbreak ef}, proving \texttt{jtp\_\allowbreak theta} in \texttt{lean-krtw/\allowbreak KRTW/\allowbreak JTP.\allowbreak lean} and \texttt{jtp\_\allowbreak gen} in \texttt{lean-nahm/\allowbreak Nahm/\allowbreak JTP.\allowbreak lean} over $K\llbracket X \rrbracket$ for a field~$K$);
+  \item \texttt{tomdif/\allowbreak Ramanujan\allowbreak Lean}~\cite{RamanujanLean26} (at commit \texttt{f8\allowbreak 0e\allowbreak da\allowbreak 88\allowbreak cf\allowbreak dc\allowbreak 57\allowbreak 3a\allowbreak b5\allowbreak 0c\allowbreak 1c\allowbreak cb\allowbreak 0c\allowbreak 67\allowbreak d4\allowbreak 17\allowbreak 96\allowbreak da\allowbreak 48\allowbreak 9c}, modules under \texttt{Rama\allowbreak nujan\allowbreak Tau/}, including \texttt{Mock\allowbreak Theta5\allowbreak Clas\allowbreak sical\allowbreak JTP.\allowbreak lean} and conditional $(q; q)_\infty^3$ helper \texttt{jacobi\_\allowbreak cube\_\allowbreak iden\allowbreak tity\_\allowbreak of\_\allowbreak coeff} with a $q^{48}$ \texttt{decide} check in \texttt{Rama\allowbreak nujan\allowbreak Tau/\allowbreak Mock\allowbreak Theta5\allowbreak Jacobi\allowbreak Cube.\allowbreak lean}), alongside $(q; q)_\infty^3$ Jacobi-cube formalizations in \texttt{primary\allowbreak hosting/\allowbreak brockian-\allowbreak mathe\allowbreak matics}~\cite{Brockian26} (commit \texttt{29\allowbreak 42\allowbreak 6f\allowbreak f6\allowbreak 5b\allowbreak 6f\allowbreak 1f\allowbreak d6\allowbreak 8d\allowbreak 59\allowbreak 4e\allowbreak 52\allowbreak 96\allowbreak 32\allowbreak eb\allowbreak 79\allowbreak b5\allowbreak be\allowbreak 30\allowbreak 89}, proving \texttt{finite\_\allowbreak jtp} over \texttt{Comm\allowbreak Ring R} and \texttt{jacobi\_\allowbreak cube} over \texttt{Power\allowbreak Series (ZMod 7)}) and Mizuno~\cite{Mizuno26} (\texttt{yuma-\allowbreak mizuno/\allowbreak KR-\allowbreak mod9-\allowbreak lean} at commit \texttt{f8\allowbreak 61\allowbreak 2f\allowbreak cd\allowbreak 96\allowbreak 45\allowbreak 46\allowbreak 90\allowbreak 96\allowbreak 7a\allowbreak d0\allowbreak 4d\allowbreak af\allowbreak 4f\allowbreak d9\allowbreak a1\allowbreak c2\allowbreak ac\allowbreak be\allowbreak 77}, proving \texttt{jacobi\_\allowbreak cube\_\allowbreak a2} over uniform commutative rings);
+  \item Eberl and collaborators~\cite{Eberl23,Eberl24,ELP26} in the Isabelle/HOL Archive of Formal Proofs (entry \texttt{Lambert\_\allowbreak Series}~\cite{Eberl23}, Nov.~24, 2023, release \texttt{2026-10-26}, as an analytic precedent for Lambert-series and divisor-sum identities, and \texttt{Theta\_\allowbreak Functions}~\cite{Eberl24}, Dec.~2, 2024, release \texttt{2026-10-26}).
+\end{itemize}
+Accordingly, no mathematical or formalization priority is claimed for Proposition~\ref{prop:rothe}.
+
+\smallskip
+\noindent\textbf{Scope of prior-art verification (December 13, 2026).} Searches conducted on December~13, 2026 (\texttt{15:26Z}--\texttt{16:02Z}) across \texttt{oeis/\allowbreak oeisdata} (commit \texttt{a1\allowbreak 27\allowbreak d4\allowbreak 6d\allowbreak e3\allowbreak 3c\allowbreak 65\allowbreak 3c\allowbreak 36\allowbreak 5b\allowbreak c8\allowbreak 7c\allowbreak 6e\allowbreak ea\allowbreak 87\allowbreak 62\allowbreak 0f\allowbreak d4\allowbreak db\allowbreak a7}), live OEIS JSON, history pages, and $8$ global OEIS queries, the Palomar Formalization Registry (\texttt{data.\allowbreak palomar-\allowbreak registry.\allowbreak org/\allowbreak api/\allowbreak v1/\allowbreak results} at \texttt{revision = 2642}, exhausting pagination cursors across $36$ queries---\texttt{A161800}--\texttt{A161804}, \texttt{161800}--\texttt{161804}, \texttt{oeis:\allowbreak a161800}, \texttt{oeis-\allowbreak a161800}, \texttt{Oeis\allowbreak A161800}, \texttt{A127392}, \texttt{127392}, \texttt{A127391}, \texttt{A079006}, \texttt{A001936}, \texttt{A001938}, \texttt{A002129}, \texttt{A006519}, \texttt{A162552}, \texttt{A038500}, \texttt{A000123}, \texttt{A000122}, \texttt{A010054}, \texttt{Paul D.\ Hanna}, \texttt{Hanna}, \texttt{quadra\allowbreak section}, \texttt{quadri\allowbreak section}, \texttt{tri\allowbreak section}\allowbreak\ \texttt{Hanna}, \texttt{theta\_\allowbreak 2}, \texttt{theta\_\allowbreak 3}, \texttt{Jacobi}\allowbreak\ \texttt{theta}, \texttt{euler\allowbreak Theta}, and \texttt{Is\allowbreak Hanna\allowbreak A161800\allowbreak Series}---plus \texttt{recent.\allowbreak json} [$200$ entries], \texttt{feed.\allowbreak xml}, and all $8$ \texttt{Palomar\allowbreak Registry/*} repositories), \texttt{Chaloupe\allowbreak Music/\allowbreak lean-\allowbreak proof-\allowbreak index}~\cite{LeanProofIndex26} (commit \texttt{93\allowbreak c1\allowbreak 04\allowbreak 47\allowbreak 3b\allowbreak 54\allowbreak 01\allowbreak 9f\allowbreak 60\allowbreak a7\allowbreak 54\allowbreak 91\allowbreak e6\allowbreak 8d\allowbreak 61\allowbreak 9c\allowbreak 8b\allowbreak 67\allowbreak 55\allowbreak 54}, $8{,}185$ declarations and $29$ external proofs; because this index joins primarily on \texttt{formal-\allowbreak conjectures} declaration names and matches PLBY records by Erd\H{o}s problem number, its silence provides limited evidence for an unindexed OEIS sequence and was supplemented by direct full-tree, code, and issue searches of \texttt{google-\allowbreak deepmind/\allowbreak formal-\allowbreak conjectures} at \texttt{f3\allowbreak 5e\allowbreak d2\allowbreak 96\allowbreak fa\allowbreak 0a\allowbreak fc\allowbreak 69\allowbreak db\allowbreak b1\allowbreak 70\allowbreak 6c\allowbreak c6\allowbreak f8\allowbreak f0\allowbreak 12\allowbreak 06\allowbreak 98\allowbreak d2\allowbreak 4e}, \texttt{lefttosolve2/\allowbreak open-\allowbreak math-\allowbreak agents} at \texttt{f7\allowbreak 63\allowbreak 0f\allowbreak 88\allowbreak 6f\allowbreak 2e\allowbreak 6d\allowbreak 13\allowbreak f2\allowbreak e2\allowbreak f2\allowbreak 4e\allowbreak 9b\allowbreak 3d\allowbreak ca\allowbreak 63\allowbreak 71\allowbreak ff\allowbreak 74\allowbreak ce}, \texttt{Foundation-0/\allowbreak math0} at \texttt{aa\allowbreak d1\allowbreak ca\allowbreak f6\allowbreak 11\allowbreak c3\allowbreak a7\allowbreak a4\allowbreak 40\allowbreak 54\allowbreak 6c\allowbreak 58\allowbreak 6f\allowbreak 48\allowbreak 1a\allowbreak 56\allowbreak 53\allowbreak eb\allowbreak 81\allowbreak 1c}, \texttt{the-\allowbreak omega-\allowbreak institute/\allowbreak trureturing} at \texttt{ec\allowbreak 0e\allowbreak 5b\allowbreak 2d\allowbreak 6f\allowbreak 7d\allowbreak c0\allowbreak d4\allowbreak 7d\allowbreak c1\allowbreak 2f\allowbreak 8e\allowbreak 7e\allowbreak e4\allowbreak f8\allowbreak a7\allowbreak 2f\allowbreak 79\allowbreak 3a\allowbreak 87}, \texttt{umaia1234/\allowbreak agentic-\allowbreak conjectures} at \texttt{96\allowbreak ea\allowbreak 00\allowbreak 39\allowbreak d9\allowbreak dc\allowbreak 3a\allowbreak 19\allowbreak 40\allowbreak b9\allowbreak d5\allowbreak ec\allowbreak 1c\allowbreak be\allowbreak 61\allowbreak 6e\allowbreak d5\allowbreak 8d\allowbreak 1d\allowbreak a2}, and \texttt{Victor\allowbreak Liwentao/\allowbreak fc-\allowbreak palomar-\allowbreak proofs} at \texttt{ab\allowbreak df\allowbreak 6f\allowbreak 9f\allowbreak d1\allowbreak 4f\allowbreak 15\allowbreak 8f\allowbreak de\allowbreak e4\allowbreak 2d\allowbreak 91\allowbreak 12\allowbreak 9a\allowbreak 15\allowbreak 8d\allowbreak a6\allowbreak b0\allowbreak f2\allowbreak 3a}), GitHub ($32$ global HTTP-$200$ queries across $7$ repository, $8$ issue, and $17$ code searches), GitLab ($11$ project queries), MathOverflow ($12$ searches plus \#59192), MathSE ($12$ searches plus \#1428124), arXiv ($16$ search queries across sequence IDs, \texttt{Paul D.\ Hanna}, \texttt{quadra\allowbreak section}/\allowbreak\texttt{quadri\allowbreak section}/\allowbreak\texttt{4-\allowbreak dissection} with \texttt{theta}, \texttt{2-adic} divisor \texttt{theta}, \texttt{binary partitions} \texttt{theta}, and \texttt{Jacobi theta} \texttt{Lean}, plus $6$ paper lookups), Zenodo ($21$ queries), DataCite ($14$ search plus $5$ DOI queries), Crossref ($14$ search plus $16$ DOI queries), OpenCitations COCI ($7$ forward-citation sweeps), OSF ($3$ queries), and Isabelle AFP ($4$ entries in release \texttt{2026-10-26}) identified no prior proof or formalization of Hanna's conjectures on OEIS A161800--A161804. Unlike git-pinned repositories, live registry and search-engine queries depend on mutable external indexes; private repositories, unindexed web pages, works under peer review, and endpoints that returned HTTP rate-limit or bot-check responses during the audit window (OpenAlex, Semantic Scholar, Codeberg, Exa, Google Books API, and DBLP) are not excluded, and zero priority claims are made.
+
+\section{Concluding remarks and questions}\label{sec:conclusion}
+
+Theorem~\ref{thm:universal} shows that weighting the logarithmic derivative of any unit integer power series $f(q) \in 1 + q\mathbb{Z}\llbracket q \rrbracket$ by $p^{v_p(n)+1}$ preserves integrality and factors out $f(q)^p$ modulo $q^p$ (and $f(q)^3 f(-q)$ modulo $q^4$ when $p = 2$). We conclude with two follow-up questions:
+\begin{enumerate}[leftmargin=2em]
+  \item \emph{Trisection structure and sign changes of OEIS A161808:} On July~21, 2009, Hanna entered OEIS A161808~\cite{Hanna161803}, the $3$-adic unilateral-square companion $A_{161808}(q) = H_3[S_{\mathrm{sq}}](q) = \exp(\sum_{n \ge 1} \mathrm{A162552}(n)\cdot 3\,\mathrm{A038500}(n)\, q^n / n)$. Splitting $n \in \mathbb{N}$ modulo~$3$ in $S_{\mathrm{sq}}(q) = \sum_{n \ge 0} q^{n^2}$ pairs $3 \mid n$ ($n = 3k$, $n^2 = 9k^2$) with $3 \nmid n$ ($n = |3m - 1|$ for $m \in \mathbb{Z}$, where $(3m - 1)^2 = 3m(3m - 2) + 1$) to write $S_{\mathrm{sq}}(q) = U(q^3) + q\,V(q^3)$, with $U(X) := S_{\mathrm{sq}}(X^3)$ and $V(X) := \sum_{m \in \mathbb{Z}} X^{m(3m - 2)}$. By Theorem~\ref{thm:universal}(i) at $p = 3$, $A_{161808}(q) = M(q^3)\,S_{\mathrm{sq}}(q)^3 \in \mathbb{Z}\llbracket q \rrbracket$ ($M := M_{3, S_{\mathrm{sq}}}$), so its three trisections $T_r(X) := \sum_{n \ge 0} a_{161808}(3n + r) X^n$ are immediately
+  \[
+    T_0 = M\bigl(U^3 + X V^3\bigr), \qquad T_1 = 3\,M\,U^2 V, \qquad T_2 = 3\,M\,U V^2.
+  \]
+  Eliminating $M$ yields the exact polynomial syzygies
+  \[
+    U\,T_2 = V\,T_1, \qquad \bigl(U^3 + X V^3\bigr)\,T_1 = 3\,U^2 V\,T_0, \qquad \bigl(U^3 + X V^3\bigr)\,T_2 = 3\,U V^2\,T_0.
+  \]
+  Unlike $A_0(X)^3 + X\psi(X^3)^3 = \psi(X)^4/\psi(X^3)$ in~\eqref{eq:cubic-psi}, however, $U(X) = (1 + \theta_3(X^3))/2$ mixes modular weights~$0$ and~$1/2$ and $U(X)^3 + X V(X)^3 = 1 + X + 3X^2 + 6X^3 + X^4 + 6X^6 + \dots$ is not a single finite-level $q$-Pochhammer product. What algebraic or mixed-weight modular equations govern the ratios $T_1/T_0$ and $T_2/T_0$, and what analytic mechanism governs the oscillatory sign changes of $a_{161808}(n)$ around and beyond its earliest negative coefficient at $n = 43$, where $a_{161808}(43) = -162{,}729$?
+  \item \emph{Higher prime dissections $H_p[\psi](q)$ for $p \ge 5$:} By Theorem~\ref{thm:universal}(i), $H_p[\psi](q) = M_{p,\psi}(q^p)\,\psi(q)^p$ holds for every prime $p \ge 5$, reducing all $p$ arithmetic progressions $[q^{pn+r}] H_p[\psi]$ up to the common factor $M_{p,\psi}(X)$ to the $p$-dissection of $\psi(q)^p$. One may ask for which primes $p \ge 5$ any ratios among these $p$-sections admit single-term eta-quotient expressions on $\Gamma_0(2p)$ or $\Gamma_0(4p)$, versus requiring linear combinations of modular functions as the genus of the underlying modular curve grows.
+\end{enumerate}
+
+\section*{Acknowledgements}
+
+The author thanks Paul D.~Hanna for contributing the OEIS A161800--A161809 sequence cluster, and thanks Michael Somos, N.~J.~A.~Sloane, and the maintainers of the OEIS, Lean~4, and Mathlib for the open mathematical infrastructure supporting this work.
+
+\section{Disclosure of AI assistance}\label{sec:ai}
+
+Google Antigravity (model \texttt{gemini-4-carbon}, Google DeepMind) carried out candidate screening, literature and code-forge prior-art sweeps, algebraic proof derivations, standalone Python verification scripts, Lean~4 formalization, and manuscript drafting under the direction of Lucas Daniel Flowers. Google Antigravity (model \texttt{gemini-4-neon}, Google DeepMind) performed an independent second-model read-only prior-art check, and OpenAI Codex CLI (model \texttt{gpt-6.2-sol}, OpenAI) performed a pre-submission editorial and verification review of the manuscript and repository. No AI system is listed as an author, and the human author takes full responsibility for all mathematical and formal content.
+
+\section*{Code and data availability}
+
+This manuscript (arXiv categories \texttt{math.NT}, \texttt{math.CO}; MSC 2020 Primary \texttt{11F27}, Secondary \texttt{05A30}, \texttt{11A25}, \texttt{11P84}, \texttt{13F25}, \texttt{68V20}) is co-released inside the repository snapshot alongside \texttt{Challenge.lean}, \texttt{Solution.lean}, \texttt{A161800/}, \texttt{comparator.json}, \texttt{CITATION.cff}, and \texttt{verify/check\_a161800.py}, staged for public release at \url{https://github.com/lflowers01/oeis-a161800} and archival in \url{https://github.com/PalomarArchive} upon registration.
+
+\begin{thebibliography}{99}
+
+\bibitem{Andrews65}
+G.~E.~Andrews,
+\emph{A simple proof of Jacobi's triple product identity},
+Proc. Amer. Math. Soc. \textbf{16} (1965), 333--334.
+\href{https://doi.org/10.1090/s0002-9939-1965-0171725-x}{doi:10.1090/s0002-9939-1965-0171725-x}
+
+\bibitem{Andrews76}
+G.~E.~Andrews,
+\emph{The Theory of Partitions},
+Encyclopedia of Mathematics and its Applications, vol.~2, Addison-Wesley, Reading, MA (1976); reprinted Cambridge Univ. Press (1984).
+\href{https://doi.org/10.1017/CBO9780511608650}{doi:10.1017/CBO9780511608650}
+
+\bibitem{AtlasLean26}
+Meta FAIR (\texttt{facebook\allowbreak research/\allowbreak atlas-\allowbreak lean}),
+\emph{Complex-analytic Jacobi theta and triple-product modules \texttt{Jacobi\allowbreak Theta\allowbreak Product.\allowbreak lean}, \texttt{Jacobi\allowbreak Theta\allowbreak Two\allowbreak Product.\allowbreak lean}, and \texttt{Jacobi\allowbreak Triple\allowbreak Product.\allowbreak lean}} (2026),
+\url{https://github.com/facebookresearch/atlas-lean/tree/6e685a94ef079b4af05b41d33bd3344594b8b1ac/MathlibExt/Analysis/SpecialFunctions}.
+
+\bibitem{Berndt91}
+B.~C.~Berndt,
+\emph{Ramanujan's Notebooks, Part~III},
+Springer-Verlag, New York (1991), Ch.~16, Entries~22, 25, and~31, pp.~36--37, 40, 48--51, and Ch.~20, Entry~1, pp.~345--350.
+\href{https://doi.org/10.1007/978-1-4612-0965-2}{doi:10.1007/978-1-4612-0965-2}
+
+\bibitem{Brockian26}
+Brockian Mathematics (\texttt{primaryhosting/\allowbreak brockian-\allowbreak mathematics}),
+\emph{Formal power series Jacobi cube proof over \texttt{ZMod 7}} (2026),
+\url{https://github.com/primaryhosting/brockian-mathematics/blob/29426ff65b6f1fd68d594e529632eb79b5be3089/aristotle/best_proofs/Brockian_Ramanujan7_qb_succ_succ.lean}.
+
+\bibitem{BGW21}
+J.~Byszewski, G.~Graff, and T.~Ward,
+\emph{Dold sequences, periodic points, and dynamics},
+Bull. Lond. Math. Soc. \textbf{53} (2021), 1263--1298.
+\href{https://doi.org/10.1112/blms.12531}{doi:10.1112/blms.12531}
+
+\bibitem{Cayley74}
+A.~Cayley,
+\emph{XI.~A memoir on the transformation of elliptic functions},
+Philos. Trans. R. Soc. Lond. \textbf{164} (1874), 397--456.
+\href{https://doi.org/10.1098/rstl.1874.0011}{doi:10.1098/rstl.1874.0011}
+
+\bibitem{Eberl23}
+M.~Eberl,
+\emph{Lambert Series},
+Archive of Formal Proofs (entry \texttt{Lambert\_Series}, Nov.~24, 2023; release \texttt{2026-10-26}),
+\url{https://isa-afp.org/release/afp-Lambert_Series-2026-10-26.tar.gz} (\url{https://www.isa-afp.org/entries/Lambert_Series.html}).
+
+\bibitem{Eberl24}
+M.~Eberl,
+\emph{Theta Functions},
+Archive of Formal Proofs (entry \texttt{Theta\_Functions}, Dec.~2, 2024; release \texttt{2026-10-26}),
+\url{https://isa-afp.org/release/afp-Theta_Functions-2026-10-26.tar.gz} (\url{https://www.isa-afp.org/entries/Theta_Functions.html}).
+
+\bibitem{ELP26}
+M.~Eberl, W.~Li, and L.~C.~Paulson,
+\emph{From Weierstra{\ss} to Dedekind via Jacobi: Formalising Foundations of Modular Forms},
+in \emph{17th International Conference on Interactive Theorem Proving (ITP 2026)}, LIPIcs, vol.~382, Schloss Dagstuhl (2026), art.~23, 23:1--23:19.
+\href{https://doi.org/10.4230/LIPIcs.ITP.2026.23}{doi:10.4230/LIPIcs.ITP.2026.23}
+
+\bibitem{Euler48}
+L.~Euler,
+\emph{Introductio in Analysin Infinitorum},
+Tomus Primus, M.-M.~Bousquet, Lausanne (1748), Cap.~XVI, pp.~253--275; see also \emph{D\'ecouverte d'une loi tout extraordinaire des nombres par rapport \`a la somme de leurs diviseurs}, Hist. Acad. Roy. Sci. Belles-Lettres Berlin \textbf{5} (1751), 285--295 (Enestr\"om E175).
+
+\bibitem{Fine88}
+N.~J.~Fine,
+\emph{Basic Hypergeometric Series and Applications},
+Mathematical Surveys and Monographs, vol.~27, American Mathematical Society, Providence, RI (1988), Sec.~34, Eq.~(34.3), p.~84.
+\href{https://doi.org/10.1090/surv/027}{doi:10.1090/surv/027}
+
+\bibitem{FormalPapers26}
+Google DeepMind (\texttt{google-deepmind/\allowbreak formal-\allowbreak papers}),
+\emph{Formal and analytic $q$-series theta-product module \texttt{PaperLib/\allowbreak NumberTheory/\allowbreak QSeries/\allowbreak ThetaAsymptotics.\allowbreak lean}} (2026),
+\url{https://github.com/google-deepmind/formal-papers/blob/6fbdced1be1cb1154052f19f5ca64052e32dc819/PaperLib/NumberTheory/QSeries/ThetaAsymptotics.lean}.
+
+\bibitem{Glaisher07}
+J.~W.~L.~Glaisher,
+\emph{On the representations of a number as the sum of two, four, six, eight, ten, and twelve squares},
+Quart. J. Pure Appl. Math. \textbf{38} (1907), 1--62 (pp.~4, 8).
+
+\bibitem{Grinberg26}
+D.~Grinberg,
+\emph{An Introduction to Algebraic Combinatorics},
+lecture notes, version~2 (Nov.~22, 2026),
+\href{https://arxiv.org/abs/2506.00738v2}{arXiv:2506.00738v2}.
+\href{https://doi.org/10.48550/arXiv.2506.00738}{doi:10.48550/arXiv.2506.00738}
+
+\bibitem{Hanna161800}
+P.~D.~Hanna,
+\emph{Sequence A161800 in The On-Line Encyclopedia of Integer Sequences}
+(authored July~19, 2009; \texttt{revision = 2}, \texttt{2012-03-30T18:37:17-04:00}),
+\url{https://oeis.org/A161800} (retrieved Dec.~13, 2026; archived at \url{https://github.com/oeis/oeisdata/blob/a127d46de33c653c365bc87c6eea87620fd4dba7/seq/A161/A161800.seq}, blob \texttt{eb\allowbreak ae\allowbreak d6\allowbreak 5e\allowbreak cb\allowbreak 0b\allowbreak 33\allowbreak f4\allowbreak 40\allowbreak 61\allowbreak 41\allowbreak d8\allowbreak 02\allowbreak 88\allowbreak 48\allowbreak 52\allowbreak db\allowbreak b8\allowbreak 21\allowbreak fb}).
+
+\bibitem{Hanna161801}
+P.~D.~Hanna,
+\emph{Sequences A161801 and A161802 in The On-Line Encyclopedia of Integer Sequences}
+(authored July~19, 2009; \texttt{revision = 4}, \texttt{2012-03-30T18:37:17-04:00}),
+\url{https://oeis.org/A161801} and \url{https://oeis.org/A161802} (archived in \texttt{oeis/oeisdata} commit \texttt{a1\allowbreak 27\allowbreak d4\allowbreak 6d\allowbreak e3\allowbreak 3c\allowbreak 65\allowbreak 3c\allowbreak 36\allowbreak 5b\allowbreak c8\allowbreak 7c\allowbreak 6e\allowbreak ea\allowbreak 87\allowbreak 62\allowbreak 0f\allowbreak d4\allowbreak db\allowbreak a7}, blobs \texttt{95\allowbreak cb\allowbreak 06\allowbreak 16\allowbreak 7d\allowbreak 71\allowbreak 68\allowbreak 7c\allowbreak d8\allowbreak f7\allowbreak 2f\allowbreak 59\allowbreak 5f\allowbreak 6b\allowbreak 9f\allowbreak da\allowbreak 79\allowbreak 3b\allowbreak c6\allowbreak 04} and \texttt{e0\allowbreak b0\allowbreak 67\allowbreak 8a\allowbreak 89\allowbreak 69\allowbreak dc\allowbreak 99\allowbreak da\allowbreak d2\allowbreak de\allowbreak e5\allowbreak d7\allowbreak 2f\allowbreak 5f\allowbreak 8b\allowbreak 4e\allowbreak c3\allowbreak 9a\allowbreak c3}).
+
+\bibitem{Hanna161803}
+P.~D.~Hanna,
+\emph{Sequences A161803, A161804, A161805--A161808, and A162552 in The On-Line Encyclopedia of Integer Sequences}
+(authored July~6--21, 2009; A161803 \texttt{revision = 2}, blob \texttt{bb\allowbreak 78\allowbreak 25\allowbreak 1e\allowbreak f2\allowbreak 4e\allowbreak e5\allowbreak 82\allowbreak 2d\allowbreak 31\allowbreak dd\allowbreak 36\allowbreak 47\allowbreak 33\allowbreak 06\allowbreak fd\allowbreak 39\allowbreak aa\allowbreak 79\allowbreak 48}; A161804 \texttt{revision = 6}, \texttt{2020-02-11T02:05:20-05:00}, blob \texttt{a5\allowbreak e2\allowbreak b8\allowbreak cb\allowbreak ad\allowbreak 9c\allowbreak 6b\allowbreak 0d\allowbreak 44\allowbreak a5\allowbreak 2a\allowbreak f3\allowbreak f8\allowbreak 4f\allowbreak 13\allowbreak e1\allowbreak a1\allowbreak bc\allowbreak 5a\allowbreak e3}; A161808 authored July~21, 2009, \texttt{revision = 11}, blob \texttt{67\allowbreak b6\allowbreak 94\allowbreak 72\allowbreak 35\allowbreak 08\allowbreak c6\allowbreak 8b\allowbreak 68\allowbreak 00\allowbreak 75\allowbreak a9\allowbreak 59\allowbreak 20\allowbreak 2b\allowbreak 6a\allowbreak 30\allowbreak 2c\allowbreak 46\allowbreak cf}),
+\url{https://oeis.org/A161803}, \url{https://oeis.org/A161804}, and \url{https://oeis.org/A161808} (archived in \texttt{oeis/oeisdata} commit \texttt{a1\allowbreak 27\allowbreak d4\allowbreak 6d\allowbreak e3\allowbreak 3c\allowbreak 65\allowbreak 3c\allowbreak 36\allowbreak 5b\allowbreak c8\allowbreak 7c\allowbreak 6e\allowbreak ea\allowbreak 87\allowbreak 62\allowbreak 0f\allowbreak d4\allowbreak db\allowbreak a7}).
+
+\bibitem{Hesselholt15}
+L.~Hesselholt,
+\emph{The big de Rham--Witt complex},
+Acta Math. \textbf{214} (2015), 135--207
+(\href{https://arxiv.org/abs/1006.3125v3}{arXiv:1006.3125v3}).
+\href{https://doi.org/10.1007/s11511-015-0124-y}{doi:10.1007/s11511-015-0124-y}
+
+\bibitem{Hirschhorn17}
+M.~D.~Hirschhorn,
+\emph{The Power of $q$: A Personal Journey},
+Developments in Mathematics, vol.~49, Springer, Cham (2017).
+\href{https://doi.org/10.1007/978-3-319-57762-3}{doi:10.1007/978-3-319-57762-3}
+
+\bibitem{Jacobi29}
+C.~G.~J.~Jacobi,
+\emph{Fundamenta Nova Theoriae Functionum Ellipticarum},
+Fratres Borntraeger, Regiomonti (1829), Secs.~64--66, pp.~180--188: Sec.~64, pp.~180--183, Sec.~65, pp.~183--185 (p.~184), and Sec.~66, pp.~185--188
+(reprinted by Cambridge Univ. Press, 2012, \href{https://doi.org/10.1017/CBO9781139344081}{doi:10.1017/\allowbreak CBO978\allowbreak 113934\allowbreak 4081}).
+
+\bibitem{LeanProofIndex26}
+ChaloupeMusic (\texttt{ChaloupeMusic/\allowbreak lean-\allowbreak proof-\allowbreak index}),
+\emph{Cross-registry index of formalized Lean proofs} (commit \texttt{93\allowbreak c1\allowbreak 04\allowbreak 47\allowbreak 3b\allowbreak 54\allowbreak 01\allowbreak 9f\allowbreak 60\allowbreak a7\allowbreak 54\allowbreak 91\allowbreak e6\allowbreak 8d\allowbreak 61\allowbreak 9c\allowbreak 8b\allowbreak 67\allowbreak 55\allowbreak 54}, Dec.~9, 2026),
+\url{https://github.com/ChaloupeMusic/lean-proof-index/tree/93c104473b54019f60a75491e68d619c8b675554}.
+
+\bibitem{LLO26}
+K.~Lau, S.~Lee, and K.~Ono,
+\emph{Formalized $q$-series: The Rogers--Ramanujan Identities and Beyond},
+preprint (version~3, Aug.~14, 2026),
+\href{https://doi.org/10.48550/arXiv.2607.01544}{doi:10.48550/arXiv.2607.01544} (\href{https://arxiv.org/abs/2607.01544v3}{arXiv:2607.01544v3});
+Lean~4 repository \url{https://github.com/AxiomMath/RogersRamanujan/tree/dd2ad2fe532b84a189812a30e3d3aec15a87eb60}.
+
+\bibitem{Mathlib20}
+The mathlib Community (including W.~Wang et al., \texttt{Mathlib.Combinatorics.Enumerative.Pentagonal}, and \texttt{Mathlib.NumberTheory.ModularForms.JacobiTheta}),
+\emph{The Lean mathematical library},
+in \emph{Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020)}, ACM, New York (2020), 367--381,
+\href{https://doi.org/10.1145/3372885.3373824}{doi:10.1145/3372885.3373824};
+\texttt{leanprover-community/mathlib4} \texttt{v4.36.0} (commit \texttt{fc\allowbreak 4f\allowbreak 59\allowbreak e5\allowbreak 77\allowbreak fe\allowbreak b1\allowbreak a4\allowbreak 95\allowbreak 66\allowbreak 71\allowbreak bc\allowbreak 04\allowbreak ac\allowbreak 18\allowbreak aa\allowbreak af\allowbreak 8c\allowbreak d8\allowbreak 42}).
+
+\bibitem{Mizuno26}
+Y.~Mizuno (\texttt{yuma-mizuno/\allowbreak KR-mod9-lean}),
+\emph{Cubic Jacobi $3$-dissection for Kanade--Russell modulo-$9$ identities} (2026),
+\url{https://github.com/yuma-mizuno/KR-mod9-lean/blob/f8612fcd96454690967ad04daf4fd9a1c2acbe77/KanadeRussell/Product/JacobiCube.lean}.
+
+\bibitem{RamanujanLean26}
+\texttt{tomdif/RamanujanLean},
+\emph{Lean~4 Ramanujan and Jacobi theta modules} (commit \texttt{f8\allowbreak 0e\allowbreak da\allowbreak 88\allowbreak cf\allowbreak dc\allowbreak 57\allowbreak 3a\allowbreak b5\allowbreak 0c\allowbreak 1c\allowbreak cb\allowbreak 0c\allowbreak 67\allowbreak d4\allowbreak 17\allowbreak 96\allowbreak da\allowbreak 48\allowbreak 9c}, 2026),
+\url{https://github.com/tomdif/RamanujanLean/tree/f80eda88cfdc573ab50c1ccb0c67d41796da489c}.
+
+\bibitem{Rothe11}
+H.~A.~Rothe,
+\emph{Systematisches Lehrbuch der Arithmetik},
+Zweyter Theil, J.~A.~Barth, Leipzig (1811), Vorrede, pp.~xxix--xxx.
+
+\bibitem{Sambale23}
+B.~Sambale,
+\emph{An invitation to formal power series},
+Jahresber. Dtsch. Math.-Ver. \textbf{125} (2023), 3--69
+(\href{https://arxiv.org/abs/2205.00879v7}{arXiv:2205.00879v7}).
+\href{https://doi.org/10.1365/s13291-022-00256-6}{doi:10.1365/s13291-022-00256-6}
+
+\bibitem{Sharma26}
+R.~Sharma,
+\emph{An Andrews--Gordon-type identity of Kanade, Russell, Tsuchioka and Warnaar: a proof for every level, fully formalized in Lean},
+Zenodo preprint (Nov.~27, 2026),
+\href{https://doi.org/10.5281/zenodo.24580916}{doi:10.5281/zenodo.24580916};
+Lean~4 modules \url{https://github.com/raghavs1729/Research-Math/blob/2fbe0ded702af68698f28916cbdf5a5f3521caef/2026-11-number-theory-q-series/lean/lean-krtw/KRTW/JTP.lean} and \texttt{lean-nahm/Nahm/JTP.lean}.
+
+\bibitem{Sloane000123}
+N.~J.~A.~Sloane,
+\emph{Sequence A000123 in The On-Line Encyclopedia of Integer Sequences}
+(\texttt{revision = 324}, \texttt{2026-07-23}),
+\url{https://oeis.org/A000123} (archived in \texttt{oeis/oeisdata} commit \texttt{a1\allowbreak 27\allowbreak d4\allowbreak 6d\allowbreak e3\allowbreak 3c\allowbreak 65\allowbreak 3c\allowbreak 36\allowbreak 5b\allowbreak c8\allowbreak 7c\allowbreak 6e\allowbreak ea\allowbreak 87\allowbreak 62\allowbreak 0f\allowbreak d4\allowbreak db\allowbreak a7}, blob \texttt{42\allowbreak c9\allowbreak 90\allowbreak af\allowbreak 14\allowbreak f3\allowbreak 87\allowbreak 7e\allowbreak 97\allowbreak 32\allowbreak 83\allowbreak 4d\allowbreak f4\allowbreak c1\allowbreak a1\allowbreak 75\allowbreak 72\allowbreak 82\allowbreak 38\allowbreak a1}).
+
+\bibitem{Sloane002129}
+N.~J.~A.~Sloane,
+\emph{Sequence A002129 in The On-Line Encyclopedia of Integer Sequences}
+(\texttt{revision = 90}, \texttt{2026-09-17}),
+\url{https://oeis.org/A002129} (archived in \texttt{oeis/oeisdata} commit \texttt{a1\allowbreak 27\allowbreak d4\allowbreak 6d\allowbreak e3\allowbreak 3c\allowbreak 65\allowbreak 3c\allowbreak 36\allowbreak 5b\allowbreak c8\allowbreak 7c\allowbreak 6e\allowbreak ea\allowbreak 87\allowbreak 62\allowbreak 0f\allowbreak d4\allowbreak db\allowbreak a7}, blob \texttt{ac\allowbreak 47\allowbreak 66\allowbreak 36\allowbreak 78\allowbreak 33\allowbreak 5d\allowbreak f5\allowbreak 15\allowbreak 85\allowbreak bd\allowbreak 01\allowbreak fc\allowbreak 1c\allowbreak 62\allowbreak 14\allowbreak a0\allowbreak 24\allowbreak 97\allowbreak bd}).
+
+\bibitem{Sloane006519}
+N.~J.~A.~Sloane and S.~Plouffe,
+\emph{Sequence A006519 in The On-Line Encyclopedia of Integer Sequences}
+(\texttt{revision = 304}, \texttt{2026-10-13}),
+\url{https://oeis.org/A006519} (archived in \texttt{oeis/oeisdata} commit \texttt{a1\allowbreak 27\allowbreak d4\allowbreak 6d\allowbreak e3\allowbreak 3c\allowbreak 65\allowbreak 3c\allowbreak 36\allowbreak 5b\allowbreak c8\allowbreak 7c\allowbreak 6e\allowbreak ea\allowbreak 87\allowbreak 62\allowbreak 0f\allowbreak d4\allowbreak db\allowbreak a7}, blob \texttt{fa\allowbreak 37\allowbreak 18\allowbreak 4d\allowbreak 25\allowbreak ff\allowbreak 5a\allowbreak 21\allowbreak 54\allowbreak 2f\allowbreak 8a\allowbreak 3e\allowbreak bf\allowbreak e8\allowbreak 4d\allowbreak e5\allowbreak 4c\allowbreak af\allowbreak f5\allowbreak 4c}).
+
+\bibitem{Sloane038500}
+N.~J.~A.~Sloane,
+\emph{Sequence A038500 in The On-Line Encyclopedia of Integer Sequences}
+(\texttt{revision = 67}, \texttt{2026-05-08}),
+\url{https://oeis.org/A038500} (archived in \texttt{oeis/oeisdata} commit \texttt{a1\allowbreak 27\allowbreak d4\allowbreak 6d\allowbreak e3\allowbreak 3c\allowbreak 65\allowbreak 3c\allowbreak 36\allowbreak 5b\allowbreak c8\allowbreak 7c\allowbreak 6e\allowbreak ea\allowbreak 87\allowbreak 62\allowbreak 0f\allowbreak d4\allowbreak db\allowbreak a7}, blob \texttt{7b\allowbreak 69\allowbreak 5b\allowbreak a8\allowbreak 42\allowbreak 9d\allowbreak d1\allowbreak 2f\allowbreak 1c\allowbreak 2c\allowbreak cb\allowbreak ee\allowbreak d1\allowbreak 79\allowbreak 00\allowbreak 97\allowbreak f8\allowbreak b1\allowbreak fa\allowbreak 1f}).
+
+\bibitem{Sloane127392}
+N.~J.~A.~Sloane,
+\emph{Sequence A127392 in The On-Line Encyclopedia of Integer Sequences}
+(authored Mar.~31, 2007; \texttt{revision = 17}, \texttt{2022-12-06}),
+\url{https://oeis.org/A127392} (archived in \texttt{oeis/oeisdata} commit \texttt{a1\allowbreak 27\allowbreak d4\allowbreak 6d\allowbreak e3\allowbreak 3c\allowbreak 65\allowbreak 3c\allowbreak 36\allowbreak 5b\allowbreak c8\allowbreak 7c\allowbreak 6e\allowbreak ea\allowbreak 87\allowbreak 62\allowbreak 0f\allowbreak d4\allowbreak db\allowbreak a7}, blob \texttt{06\allowbreak 28\allowbreak 7e\allowbreak f8\allowbreak 16\allowbreak 29\allowbreak 5d\allowbreak 3d\allowbreak f0\allowbreak 41\allowbreak 46\allowbreak 76\allowbreak 2b\allowbreak b8\allowbreak 6e\allowbreak 6a\allowbreak 6f\allowbreak 0d\allowbreak 24\allowbreak e9}).
+
+\bibitem{SomosEta}
+M.~Somos,
+\emph{Sequences A079006, A092848, A132977, and A132978 in The On-Line Encyclopedia of Integer Sequences}
+(\url{https://oeis.org/A079006}, \url{https://oeis.org/A092848}, \url{https://oeis.org/A132977}, and \url{https://oeis.org/A132978}; archived in \texttt{oeis/oeisdata} commit \texttt{a1\allowbreak 27\allowbreak d4\allowbreak 6d\allowbreak e3\allowbreak 3c\allowbreak 65\allowbreak 3c\allowbreak 36\allowbreak 5b\allowbreak c8\allowbreak 7c\allowbreak 6e\allowbreak ea\allowbreak 87\allowbreak 62\allowbreak 0f\allowbreak d4\allowbreak db\allowbreak a7}).
+
+\end{thebibliography}
+
+\end{document}

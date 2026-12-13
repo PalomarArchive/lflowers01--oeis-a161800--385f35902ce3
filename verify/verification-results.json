@@ -1,0 +1,297 @@
+{
+  "problem": "oeis:a161800",
+  "cluster": [
+    "A161800",
+    "A161801",
+    "A161802",
+    "A161803",
+    "A161804"
+  ],
+  "author": "Paul D. Hanna (Jul 19-20, 2009)",
+  "n_max": 400,
+  "quadrasection_m0": 100,
+  "quadrasection_m1": 99,
+  "all_pass": true,
+  "A161800_prefix_16": [
+    1,
+    2,
+    0,
+    0,
+    -6,
+    -16,
+    0,
+    0,
+    -8,
+    18,
+    0,
+    0,
+    112,
+    176,
+    0,
+    0
+  ],
+  "Q0_A161801_prefix_10": [
+    1,
+    -6,
+    -8,
+    112,
+    -86,
+    -752,
+    1360,
+    1216,
+    -5384,
+    10762
+  ],
+  "Q1_A161802_prefix_10": [
+    2,
+    -16,
+    18,
+    176,
+    -544,
+    -160,
+    2834,
+    -5104,
+    3232,
+    18032
+  ],
+  "A127392_ratio_prefix_10": [
+    2,
+    -4,
+    10,
+    -20,
+    36,
+    -64,
+    110,
+    -180,
+    288,
+    -452
+  ],
+  "checks": {
+    "rational_exponential_consistency": {
+      "pass": true,
+      "taylor_degree_checked": 80,
+      "mismatches": []
+    },
+    "integrality": {
+      "pass": true,
+      "degrees_checked": 400,
+      "non_integer_indices": []
+    },
+    "oeis_prefixes": {
+      "pass": true,
+      "A161800_terms_checked": 56,
+      "A161801_terms_checked": 29,
+      "A161802_terms_checked": 28,
+      "A002129_terms_checked": 64,
+      "A006519_terms_checked": 64,
+      "A127392_terms_checked": 39,
+      "mismatches": {
+        "A161800": [],
+        "A161801": [],
+        "A161802": [],
+        "A002129": [],
+        "A006519": [],
+        "A127392": []
+      }
+    },
+    "two_adic_divisor_formula": {
+      "pass": true,
+      "n_max": 400,
+      "a002129_mismatches": [],
+      "c_A_mismatches": []
+    },
+    "euler_product_A": {
+      "pass": true,
+      "n_max": 400,
+      "divisor_log_mismatches": [],
+      "series_coeff_mismatches": []
+    },
+    "theta3_log_deriv_cancellation": {
+      "pass": true,
+      "n_max": 400,
+      "c_theta3_formula_mismatches": [],
+      "non_mult4_cancellation_mismatches": [],
+      "mult4_closed_form_mismatches": []
+    },
+    "mod4_vanishing": {
+      "pass": true,
+      "n_max": 400,
+      "residue_2_or_3_indices_checked": 200,
+      "mismatches": []
+    },
+    "quadrasection_cross_product": {
+      "pass": true,
+      "quadrasection_degree_checked": 99,
+      "mismatches": []
+    },
+    "quadrasection_unit_quotient": {
+      "pass": true,
+      "unit_constant_terms_ok": true,
+      "quadrasection_degree_checked": 99,
+      "mismatches": [],
+      "ratio_prefix": [
+        2,
+        -4,
+        10,
+        -20,
+        36,
+        -64,
+        110,
+        -180,
+        288,
+        -452,
+        692,
+        -1044,
+        1554,
+        -2276,
+        3296,
+        -4724
+      ]
+    },
+    "common_factor_F_euler_product": {
+      "pass": true,
+      "m0_checked": 100,
+      "m1_checked": 99,
+      "F_prefix": [
+        1,
+        -8,
+        8,
+        96,
+        -280,
+        -176,
+        1696,
+        -2368,
+        -88,
+        11288,
+        -34128,
+        13088
+      ],
+      "q0_mismatches": [],
+      "q1_mismatches": [],
+      "a_series_mismatches": []
+    },
+    "rothe_theta3_specialization": {
+      "pass": true,
+      "n_max": 400,
+      "m_full": 200,
+      "m_qbin_checked": 10,
+      "d_qbin_checked": 50,
+      "stabilization_mismatches": [],
+      "rothe_qbinom_failures": [],
+      "intermediate_truncation_mismatches": []
+    },
+    "parametric_c_characterization": {
+      "pass": true,
+      "degree_checked": 64,
+      "cases_checked": 6,
+      "integrality_congruence_cases": 5,
+      "failures": []
+    },
+    "sister_a161803_quadrasection": {
+      "pass": true,
+      "n_max": 400,
+      "quadrasection_m4": 99,
+      "A162552_terms_checked": 47,
+      "A161803_terms_checked": 49,
+      "A161803_prefix_12": [
+        1,
+        2,
+        0,
+        -2,
+        6,
+        12,
+        0,
+        -8,
+        24,
+        44,
+        0,
+        -30
+      ],
+      "mod4_2_mismatches": [],
+      "g4_support_mismatches": [],
+      "ratio_mismatches": {
+        "R3_over_R1": [],
+        "R1_over_R0": [],
+        "R3_over_R0": []
+      }
+    },
+    "sister_a161804_trisection": {
+      "pass": true,
+      "n_max": 400,
+      "trisection_m3": 132,
+      "A161804_terms_checked": 38,
+      "A161804_prefix_12": [
+        1,
+        3,
+        3,
+        12,
+        30,
+        27,
+        66,
+        141,
+        111,
+        255,
+        513,
+        378
+      ],
+      "M3_prefix_10": [
+        1,
+        8,
+        28,
+        88,
+        318,
+        896,
+        2156,
+        5744,
+        13861,
+        29048
+      ],
+      "m_factor_mismatches": [],
+      "psi_tower_mismatches": [],
+      "oeis_ratio_prefix_mismatches": [],
+      "trisection_conjecture_mismatches": {
+        "T1_neg_over_T0_neg_A132977": [],
+        "T2_neg_over_T0_neg_A132978": [],
+        "T2_over_T1_A092848": []
+      }
+    },
+    "universal_p_adic_dissection_and_integrality": {
+      "pass": true,
+      "degree_checked": 48,
+      "primes_checked": [
+        2,
+        3,
+        5
+      ],
+      "series_families_checked": 3,
+      "failures": []
+    }
+  },
+  "selftest": {
+    "selftest_pass": true,
+    "controls_count": 15,
+    "controls_rejected": 15,
+    "controls": {
+      "reject_taylor_mismatch": true,
+      "reject_non_integer_coeff": true,
+      "reject_oeis_prefix_mismatch": true,
+      "reject_two_adic_divisor_perturbation": true,
+      "reject_euler_exponent_A_perturbation": true,
+      "reject_non_mult4_cancellation_perturbation": true,
+      "reject_mod4_vanishing_perturbation": true,
+      "reject_quadrasection_cross_product_perturbation": true,
+      "reject_quadrasection_unit_quotient_perturbation": true,
+      "reject_common_factor_F_perturbation": true,
+      "reject_rothe_z1_sign_perturbation": true,
+      "reject_false_parametric_claim": true,
+      "reject_sister_a161803_perturbation": true,
+      "reject_sister_a161804_perturbation": true,
+      "reject_universal_p_adic_euler_perturbation": true
+    },
+    "small_n_max_runs": {
+      "n_max_1": true,
+      "n_max_4": true,
+      "n_max_8": true
+    }
+  }
+}

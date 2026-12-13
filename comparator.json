@@ -1,0 +1,21 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "OeisA161800.hanna_series_exists_unique",
+    "OeisA161800.theta_and_base_series_exists_unique",
+    "OeisA161800.hanna_conjecture_mod4_vanishing",
+    "OeisA161800.hanna_quadrasection_units",
+    "OeisA161800.hanna_conjecture_quadrasection_ratio",
+    "OeisA161800.hanna_four_section_and_euler_products",
+    "OeisA161800.hanna_parametric_2adic_iff",
+    "OeisA161800.hanna_parametric_2adic_integrality_iff",
+    "OeisA161800.hanna_a161803_quadrasections",
+    "OeisA161800.hanna_a161804_exists_unique_and_dissection",
+    "OeisA161800.hanna_a161804_trisection_conjectures",
+    "OeisA161800.universal_p_adic_hanna_transform",
+    "OeisA161800.universal_two_adic_quadrasection",
+    "OeisA161800.hanna_cluster_initial_values"
+  ],
+  "permitted_axioms": ["propext", "Classical.choice", "Quot.sound"]
+}
